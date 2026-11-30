@@ -87,4 +87,4 @@ bloodlink/
     └── 03-requirements.md        # stakeholders, user stories, use cases, requirements
 ```
 
-The `server/` folder, setup steps and the demo link will be added in the implementation phase.
+The backend lives in its own repo: [Marnie0/bloodlink-server](https://github.com/Marnie0/bloodlink-server). Setup steps and the demo link will be added in the implementation phase.
