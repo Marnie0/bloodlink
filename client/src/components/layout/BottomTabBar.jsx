@@ -14,7 +14,7 @@ export default function BottomTabBar() {
     <>
       <div className="h-19 lg:hidden" />
       <nav
-        className="bg-surface/90 hc:bg-surface border-line fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] mx-auto max-w-lg rounded-2xl border shadow-lg backdrop-blur lg:hidden"
+        className="bg-surface/90 hc:bg-surface border-line fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-lg rounded-2xl border shadow-lg backdrop-blur lg:hidden"
         aria-label="القائمة الرئيسية للشاشات الصغيرة"
       >
         <div className="grid grid-cols-5">
