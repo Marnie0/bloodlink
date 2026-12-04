@@ -303,18 +303,18 @@ export default function HospitalJoinPage() {
   if (isSubmitted) {
     return (
       <div className="max-w-4xl mx-auto p-4 md:p-8" dir="rtl">
-        <div className="bg-slate-900 rounded-2xl border border-slate-700/80 shadow-xl shadow-slate-950/40 p-6 md:p-10 text-center">
-          <div className="w-16 h-16 bg-emerald-500/10 text-emerald-400 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto mb-5 shadow-[0_0_25px_rgba(16,185,129,0.25)]">
+        <div className="bg-surface rounded-2xl border border-line shadow-card p-6 md:p-10 text-center">
+          <div className="w-16 h-16 bg-ok-lt text-ok border border-ok/40 rounded-full flex items-center justify-center mx-auto mb-5">
             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M5 13l4 4L19 7" />
             </svg>
           </div>
 
-          <h2 className="text-2xl font-bold text-white mb-2">تم استلام طلب الانضمام بنجاح</h2>
-          <p className="text-slate-300 mb-10 max-w-xl mx-auto">
+          <h2 className="text-2xl font-bold text-head mb-2">تم استلام طلب الانضمام بنجاح</h2>
+          <p className="text-ink-2 mb-10 max-w-xl mx-auto">
             جاري مراجعة الأوراق الرسمية الخاصة بـ{' '}
-            <span className="font-semibold text-white">{formData.hospitalName}</span>. سيصلك الرد على البريد{' '}
-            <span className="text-red-400 font-medium" dir="ltr">
+            <span className="font-semibold text-head">{formData.hospitalName}</span>. سيصلك الرد على البريد{' '}
+            <span className="text-crimson-ink font-medium" dir="ltr">
               {formData.email}
             </span>
             .
@@ -322,47 +322,47 @@ export default function HospitalJoinPage() {
 
           {/* Stepper */}
           <div className="flex flex-col md:flex-row items-center justify-between relative gap-8 md:gap-0 max-w-2xl mx-auto mb-8">
-            <div className="hidden md:block absolute top-5 left-8 right-8 h-0.5 bg-slate-700 z-0" />
+            <div className="hidden md:block absolute top-5 left-8 right-8 h-0.5 bg-line z-0" />
 
-            <div className="flex flex-col items-center relative z-10 bg-slate-900 px-3">
-              <div className="w-10 h-10 bg-red-600 text-white rounded-full flex items-center justify-center font-bold mb-2 shadow-[0_0_18px_rgba(220,38,38,0.6)]">
+            <div className="flex flex-col items-center relative z-10 bg-surface px-3">
+              <div className="w-10 h-10 bg-urgent text-white rounded-full flex items-center justify-center font-bold mb-2">
                 1
               </div>
-              <span className="text-sm font-semibold text-white">تقديم الطلب</span>
-              <span className="text-xs text-emerald-400 mt-0.5">تم الانتهاء</span>
+              <span className="text-sm font-semibold text-head">تقديم الطلب</span>
+              <span className="text-xs text-ok mt-0.5">تم الانتهاء</span>
             </div>
 
-            <div className="flex flex-col items-center relative z-10 bg-slate-900 px-3">
-              <div className="w-10 h-10 bg-red-500/15 text-red-400 border-2 border-red-500 rounded-full flex items-center justify-center font-bold mb-2 shadow-[0_0_20px_rgba(239,68,68,0.45)] animate-pulse">
+            <div className="flex flex-col items-center relative z-10 bg-surface px-3">
+              <div className="w-10 h-10 bg-crimson-lt text-crimson-ink border-2 border-crimson rounded-full flex items-center justify-center font-bold mb-2 animate-pulse">
                 2
               </div>
-              <span className="text-sm font-semibold text-white">مراجعة الأوراق</span>
-              <span className="text-xs text-red-400 mt-0.5">قيد المراجعة</span>
+              <span className="text-sm font-semibold text-head">مراجعة الأوراق</span>
+              <span className="text-xs text-crimson-ink mt-0.5">قيد المراجعة</span>
             </div>
 
-            <div className="flex flex-col items-center relative z-10 bg-slate-900 px-3">
-              <div className="w-10 h-10 bg-slate-800 text-slate-400 border border-slate-700 rounded-full flex items-center justify-center font-bold mb-2">
+            <div className="flex flex-col items-center relative z-10 bg-surface px-3">
+              <div className="w-10 h-10 bg-surface-2 text-ink-3 border border-line rounded-full flex items-center justify-center font-bold mb-2">
                 3
               </div>
-              <span className="text-sm font-semibold text-slate-300">تفعيل الحساب</span>
-              <span className="text-xs text-slate-400 mt-0.5">في الانتظار</span>
+              <span className="text-sm font-semibold text-ink-2">تفعيل الحساب</span>
+              <span className="text-xs text-ink-3 mt-0.5">في الانتظار</span>
             </div>
           </div>
 
-          <div className="bg-slate-800/70 border border-slate-700 rounded-xl p-4 max-w-xl mx-auto text-right flex flex-wrap items-center justify-between gap-4 mb-8">
+          <div className="bg-surface-2 border border-line rounded-xl p-4 max-w-xl mx-auto text-right flex flex-wrap items-center justify-between gap-4 mb-8">
             <div className="space-y-1 text-sm min-w-0">
-              <p className="text-slate-300">
-                رقم الترخيص: <span className="text-white font-medium">{formData.licenseNumber}</span>
+              <p className="text-ink-2">
+                رقم الترخيص: <span className="text-head font-medium">{formData.licenseNumber}</span>
               </p>
-              <p className="text-slate-300">
+              <p className="text-ink-2">
                 رقم الطوارئ:{' '}
-                <span className="text-white font-medium" dir="ltr">
+                <span className="text-head font-medium" dir="ltr">
                   {formData.phone}
                 </span>
               </p>
-              <p className="text-slate-300">
+              <p className="text-ink-2">
                 الموقع:{' '}
-                <span className="text-white font-medium">
+                <span className="text-head font-medium">
                   {formData.governorate} - {formData.address}
                 </span>
               </p>
@@ -372,7 +372,7 @@ export default function HospitalJoinPage() {
                 src={previewUrl}
                 alt="المستند المرفق"
                 decoding="async"
-                className="w-16 h-16 rounded-lg object-cover border border-slate-600"
+                className="w-16 h-16 rounded-lg object-cover border border-line"
               />
             )}
           </div>
@@ -380,7 +380,7 @@ export default function HospitalJoinPage() {
           <div className="flex items-center justify-center">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 px-6 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl border border-slate-600 transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-2.5 bg-surface-2 hover:bg-line-2 text-head text-sm font-semibold rounded-xl border border-line transition-colors"
             >
               <span>العودة إلى الصفحة الرئيسية</span>
             </Link>
@@ -394,23 +394,23 @@ export default function HospitalJoinPage() {
   // نموذج التقديم (هوية موحدة بالأزرق الداكن Slate)
   // ==========================================
   const inputBaseClass =
-    'w-full px-4 py-2.5 bg-slate-800/80 text-white placeholder:text-slate-400 border rounded-xl outline-none transition-colors duration-200 focus:ring-2 focus:ring-red-500/30';
+    'w-full px-4 py-2.5 bg-surface-2 text-head placeholder:text-ink-3 border rounded-xl outline-none transition-colors duration-200 focus:ring-2 focus:ring-crimson/30';
 
   return (
     <div className="max-w-3xl mx-auto p-4 md:p-8" dir="rtl">
-      <div className="bg-slate-900 rounded-2xl border border-slate-700/80 shadow-xl shadow-slate-950/40 p-6 md:p-8">
-        <div className="mb-8 border-b border-slate-800 pb-5">
-          <span className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-red-500/15 text-red-400 border border-red-500/30 mb-3">
+      <div className="bg-surface rounded-2xl border border-line shadow-card p-6 md:p-8">
+        <div className="mb-8 border-b border-line pb-5">
+          <span className="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-crimson-lt text-crimson-ink border border-crimson/30 mb-3">
             بوابة المستشفيات الشريكة
           </span>
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-1.5">انضم كشريك طبي</h2>
-          <p className="text-slate-300 text-sm">
+          <h2 className="text-2xl md:text-3xl font-bold text-head mb-1.5">انضم كشريك طبي</h2>
+          <p className="text-ink-2 text-sm">
             أدخل بيانات المستشفى وارفق الخطاب الرسمي للتفويض لربط بنك الدم بشبكة BloodLink.
           </p>
         </div>
 
         {submitError && (
-          <div className="mb-6 p-4 bg-red-950/60 text-red-300 rounded-xl text-sm border border-red-500/40">
+          <div className="mb-6 p-4 bg-crimson-lt text-crimson-ink rounded-xl text-sm border border-crimson/40">
             {submitError}
           </div>
         )}
@@ -418,7 +418,7 @@ export default function HospitalJoinPage() {
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium text-slate-200 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 اسم المستشفى
               </label>
               <input
@@ -428,18 +428,18 @@ export default function HospitalJoinPage() {
                 onChange={handleChange}
                 className={`${inputBaseClass} ${
                   fieldErrors.hospitalName
-                    ? 'border-red-500'
-                    : 'border-slate-700 focus:border-red-500'
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
                 }`}
                 placeholder="مثال: مستشفى القصر العيني"
               />
               {fieldErrors.hospitalName && (
-                <p className="mt-1.5 text-xs text-red-400">{fieldErrors.hospitalName}</p>
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.hospitalName}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-200 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 رقم الترخيص الطبي
               </label>
               <input
@@ -449,18 +449,18 @@ export default function HospitalJoinPage() {
                 onChange={handleChange}
                 className={`${inputBaseClass} ${
                   fieldErrors.licenseNumber
-                    ? 'border-red-500'
-                    : 'border-slate-700 focus:border-red-500'
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
                 }`}
                 placeholder="مثال: 12345678"
               />
               {fieldErrors.licenseNumber && (
-                <p className="mt-1.5 text-xs text-red-400">{fieldErrors.licenseNumber}</p>
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.licenseNumber}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-200 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 البريد الإلكتروني الرسمي
               </label>
               <input
@@ -471,18 +471,18 @@ export default function HospitalJoinPage() {
                 onChange={handleChange}
                 className={`${inputBaseClass} text-right ${
                   fieldErrors.email
-                    ? 'border-red-500'
-                    : 'border-slate-700 focus:border-red-500'
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
                 }`}
                 placeholder="info@kasralainy.edu.eg"
               />
               {fieldErrors.email && (
-                <p className="mt-1.5 text-xs text-red-400">{fieldErrors.email}</p>
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.email}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-200 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 رقم الهاتف للطوارئ
               </label>
               <input
@@ -493,18 +493,18 @@ export default function HospitalJoinPage() {
                 onChange={handleChange}
                 className={`${inputBaseClass} text-right ${
                   fieldErrors.phone
-                    ? 'border-red-500'
-                    : 'border-slate-700 focus:border-red-500'
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
                 }`}
                 placeholder="01xxxxxxxxx"
               />
               {fieldErrors.phone && (
-                <p className="mt-1.5 text-xs text-red-400">{fieldErrors.phone}</p>
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.phone}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-200 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 المحافظة
               </label>
               <select
@@ -513,26 +513,26 @@ export default function HospitalJoinPage() {
                 onChange={handleChange}
                 className={`${inputBaseClass} ${
                   fieldErrors.governorate
-                    ? 'border-red-500'
-                    : 'border-slate-700 focus:border-red-500'
-                } ${!formData.governorate ? 'text-slate-400' : 'text-white'}`}
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
+                } ${!formData.governorate ? 'text-ink-3' : 'text-head'}`}
               >
-                <option value="" disabled className="bg-slate-900 text-slate-400">
+                <option value="" disabled className="bg-surface text-ink-3">
                   اختر المحافظة
                 </option>
                 {EGYPT_GOVERNORATES.map((gov) => (
-                  <option key={gov} value={gov} className="bg-slate-900 text-white">
+                  <option key={gov} value={gov} className="bg-surface text-head">
                     {gov}
                   </option>
                 ))}
               </select>
               {fieldErrors.governorate && (
-                <p className="mt-1.5 text-xs text-red-400">{fieldErrors.governorate}</p>
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.governorate}</p>
               )}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-200 mb-2">
+              <label className="block text-sm font-medium text-ink mb-2">
                 العنوان التفصيلي
               </label>
               <input
@@ -542,20 +542,20 @@ export default function HospitalJoinPage() {
                 onChange={handleChange}
                 className={`${inputBaseClass} ${
                   fieldErrors.address
-                    ? 'border-red-500'
-                    : 'border-slate-700 focus:border-red-500'
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
                 }`}
                 placeholder="مثال: شارع القصر العيني، المنيل"
               />
               {fieldErrors.address && (
-                <p className="mt-1.5 text-xs text-red-400">{fieldErrors.address}</p>
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.address}</p>
               )}
             </div>
           </div>
 
           {/* منطقة رفع الملفات مع Drag & Drop ومعاينة الصورة */}
           <div>
-            <label className="block text-sm font-medium text-slate-200 mb-2">
+            <label className="block text-sm font-medium text-ink mb-2">
               الخطاب الرسمي للتفويض (JPG / PNG / PDF)
             </label>
 
@@ -574,15 +574,15 @@ export default function HospitalJoinPage() {
               onDrop={handleDrop}
               className={`mt-1 flex flex-col items-center justify-center px-5 py-6 border-2 border-dashed rounded-xl transition-colors cursor-pointer overflow-hidden ${
                 isDragging
-                  ? 'border-red-500 bg-red-500/10 shadow-[0_0_25px_rgba(239,68,68,0.25)]'
+                  ? 'border-crimson bg-crimson-lt'
                   : fieldErrors.documentFile
-                  ? 'border-red-500/80 bg-slate-800/50'
-                  : 'border-slate-600 hover:border-red-500/70 bg-slate-800/40'
+                  ? 'border-crimson/80 bg-surface-2'
+                  : 'border-line hover:border-crimson/70 bg-surface-2'
               }`}
             >
               {!formData.documentFile ? (
                 <div className="space-y-2 text-center">
-                  <div className="w-12 h-12 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-full bg-crimson-lt border border-crimson/30 text-crimson-ink flex items-center justify-center mx-auto">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
@@ -592,10 +592,10 @@ export default function HospitalJoinPage() {
                       />
                     </svg>
                   </div>
-                  <p className="text-sm font-semibold text-red-400">
+                  <p className="text-sm font-semibold text-crimson-ink">
                     اضغط لاختيار ملف أو اسحبه وأفلته هنا
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-ink-3">
                     JPG, PNG, WEBP أو PDF — الحد الأقصى 5 ميجابايت
                   </p>
                 </div>
@@ -614,26 +614,26 @@ export default function HospitalJoinPage() {
                         src={previewUrl}
                         alt="معاينة الخطاب الرسمي"
                         decoding="async"
-                        className="max-h-60 w-auto max-w-full rounded-xl object-contain border border-slate-600 bg-slate-950 shadow-lg"
+                        className="max-h-60 w-auto max-w-full rounded-xl object-contain border border-line bg-surface-2 shadow-lg"
                       />
-                      <span className="absolute bottom-2 left-2 px-2.5 py-1 text-[11px] font-medium bg-slate-950/85 text-white rounded-md border border-slate-700 opacity-90 group-hover:opacity-100">
+                      <span className="absolute bottom-2 left-2 px-2.5 py-1 text-[11px] font-medium bg-black/80 text-white rounded-md border border-white/20 opacity-90 group-hover:opacity-100">
                         اضغط للتكبير
                       </span>
                     </div>
                   ) : (
-                    <div className="w-16 h-16 rounded-xl bg-red-500/15 border border-red-500/40 text-red-400 flex items-center justify-center font-bold text-sm">
+                    <div className="w-16 h-16 rounded-xl bg-crimson-lt border border-crimson/40 text-crimson-ink flex items-center justify-center font-bold text-sm">
                       PDF
                     </div>
                   )}
 
                   <div className="w-full max-w-md min-w-0 text-center px-2">
                     <p
-                      className="text-sm font-medium text-slate-100 truncate"
+                      className="text-sm font-medium text-ink truncate"
                       title={formData.documentFile.name}
                     >
                       {formData.documentFile.name}
                     </p>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-ink-3 mt-0.5">
                       {(formData.documentFile.size / (1024 * 1024)).toFixed(2)} MB
                     </p>
                   </div>
@@ -645,14 +645,14 @@ export default function HospitalJoinPage() {
                         e.stopPropagation();
                         fileInputRef.current?.click();
                       }}
-                      className="px-3.5 py-1.5 text-xs font-medium bg-slate-800 text-slate-100 border border-slate-600 rounded-lg hover:bg-slate-700 transition-colors"
+                      className="px-3.5 py-1.5 text-xs font-medium bg-surface-2 text-ink border border-line rounded-lg hover:bg-line-2 transition-colors"
                     >
                       تغيير الملف
                     </button>
                     <button
                       type="button"
                       onClick={handleRemoveFile}
-                      className="px-3.5 py-1.5 text-xs font-medium bg-red-500/15 text-red-400 border border-red-500/30 rounded-lg hover:bg-red-500/25 transition-colors"
+                      className="px-3.5 py-1.5 text-xs font-medium bg-crimson-lt text-crimson-ink border border-crimson/30 rounded-lg hover:brightness-95 transition-colors"
                     >
                       حذف
                     </button>
@@ -662,7 +662,7 @@ export default function HospitalJoinPage() {
             </div>
 
             {fieldErrors.documentFile && (
-              <p className="mt-1.5 text-xs text-red-400">{fieldErrors.documentFile}</p>
+              <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.documentFile}</p>
             )}
           </div>
 
@@ -670,11 +670,11 @@ export default function HospitalJoinPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full md:w-auto px-8 py-3 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-xl shadow-[0_0_20px_rgba(220,38,38,0.45)] hover:shadow-[0_0_28px_rgba(239,68,68,0.65)] focus:outline-none focus:ring-2 focus:ring-red-500/60 transition-[background-color,box-shadow] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full md:w-auto px-8 py-3 bg-urgent shadow-urgent hover:brightness-110 text-white font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-crimson/60 transition-[filter] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <>
-                  <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin h-4 w-4 text-current" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
@@ -692,20 +692,20 @@ export default function HospitalJoinPage() {
       {isPreviewModalOpen && previewUrl && (
         <div
           onClick={() => setIsPreviewModalOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-950/90 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
         >
           <div className="relative max-w-4xl max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               onClick={() => setIsPreviewModalOpen(false)}
-              className="absolute -top-10 left-0 px-3 py-1 text-sm bg-slate-800 text-white rounded-lg border border-slate-700 hover:bg-slate-700"
+              className="absolute -top-10 left-0 px-3 py-1 text-sm bg-surface-2 text-head rounded-lg border border-line hover:bg-line-2"
             >
               إغلاق ✕
             </button>
             <img
               src={previewUrl}
               alt="معاينة كاملة للمستند"
-              className="max-h-[85vh] w-auto rounded-xl border border-slate-700 shadow-2xl"
+              className="max-h-[85vh] w-auto rounded-xl border border-line shadow-2xl"
             />
           </div>
         </div>
