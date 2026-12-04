@@ -48,7 +48,10 @@ export default function HospitalSideMenu({ pendingCount = 0 }) {
               </span>
 
               {item.showBadge && pendingCount > 0 && (
-                <span className="bg-urgent inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.7rem] font-bold text-white">
+                <span
+                  aria-label={`${pendingCount} أوراق بانتظار التأكيد`}
+                  className="bg-urgent inline-grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.7rem] font-bold text-white"
+                >
                   <Ltr>{pendingCount}</Ltr>
                 </span>
               )}

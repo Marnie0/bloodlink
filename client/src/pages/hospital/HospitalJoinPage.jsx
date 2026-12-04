@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { submitHospitalJoinRequest } from './hospitalApi';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
@@ -285,17 +286,10 @@ export default function HospitalJoinPage() {
       dataToSubmit.append('address', formData.address.trim());
       dataToSubmit.append('document', formData.documentFile);
 
-      /*
-      const response = await fetch('/api/hospital/join', {
-        method: 'POST',
-        body: dataToSubmit,
-      });
-      if (!response.ok) throw new Error('تعذر إرسال الطلب إلى الخادم، حاول مجددًا.');
-      */
-
-      console.log('FormData ready for API:', Object.fromEntries(dataToSubmit));
+      await submitHospitalJoinRequest(dataToSubmit);
       setIsSubmitted(true);
     } catch (err) {
+      if (err.errors) setFieldErrors((prev) => ({ ...prev, ...err.errors }));
       setSubmitError(err.message || 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.');
     } finally {
       setIsSubmitting(false);

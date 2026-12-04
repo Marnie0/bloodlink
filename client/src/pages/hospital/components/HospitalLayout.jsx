@@ -4,6 +4,8 @@ import StaffBar from './StaffBar';
 import HospitalSideMenu from './HospitalSideMenu';
 
 export default function HospitalLayout({
+  hospital,
+  hideStaffBar = false,
   breadcrumbs,
   title,
   subtitle,
@@ -13,7 +15,7 @@ export default function HospitalLayout({
 }) {
   return (
     <div className="pb-12">
-      <StaffBar />
+      {!hideStaffBar && <StaffBar hospital={hospital} />}
 
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         <Breadcrumb items={breadcrumbs} />
