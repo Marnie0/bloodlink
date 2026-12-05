@@ -1,17 +1,16 @@
-const API_URL = import.meta.env.VITE_API_URL;
+// Our backend, through the proxy: Vite forwards /api in development, Vercel forwards it online.
+// Same site as the page, so the browser sends the httpOnly login cookie by itself.
+const API_URL = '/api';
 
 const MESSAGES = {
-  wrong: 'البريد الإلكتروني أو رقم الهاتف أو كلمة المرور غير صحيحة. الرجاء المحاولة مرة أخرى.',
+  wrong: 'البريد الإلكتروني أو كلمة المرور غير صحيحة. الرجاء المحاولة مرة أخرى.',
   network: 'حدث خطأ أثناء الاتصال بالخادم. الرجاء التحقق من اتصالك بالإنترنت.',
   duplicate: 'البريد الإلكتروني أو رقم الهاتف مستخدم بالفعل. الرجاء استخدام بريد إلكتروني أو رقم هاتف آخر.',
+  invalid: 'بعض البيانات غير صحيحة. الرجاء مراجعة الحقول والمحاولة مرة أخرى.',
+  blocked: 'هذا الحساب موقوف حالياً. الرجاء التواصل مع فريق الدعم.',
+  tooMany: 'محاولات كثيرة. الرجاء المحاولة مرة أخرى بعد 15 دقيقة.',
   other: 'حدث خطأ غير متوقع. الرجاء المحاولة لاحقاً.',
 };
-
-function cleanIdentifier(identifier) {
-  const value = identifier.trim();
-  const isEmail = value.includes('@');
-  return isEmail ? value.toLowerCase() : value.replace(/[\s-]/g, '');
-}
 
 function fail(status, message) {
   const error = new Error(message);
@@ -19,87 +18,78 @@ function fail(status, message) {
   throw error;
 }
 
-// One place that talks to the server. body → sent as JSON; token → "Authorization: Bearer …"
-async function request(path, { method = 'GET', body, token } = {}) {
-  if (!API_URL) {
-    throw new Error('VITE_API_URL is missing: create client/.env.local (see .env.example)');
-  }
-  const headers = {};
-  if (body) headers['Content-Type'] = 'application/json';
-  if (token) headers.Authorization = `Bearer ${token}`;
-
+// One place that talks to the server. Returns { response, data }, where data is the parsed JSON body.
+async function request(path, { method = 'GET', body } = {}) {
+  let response;
   try {
-    return await fetch(`${API_URL}${path}`, {
+    response = await fetch(`${API_URL}${path}`, {
       method,
-      headers,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
     fail(0, MESSAGES.network);
   }
-}
-
-function postJson(path, body) {
-  return request(path, { method: 'POST', body });
-}
-
-export async function loginRequest({ identifier, password }) {
-  const cleaned = cleanIdentifier(identifier);
-
-  const response = await postJson('/auth/login', { email: cleaned, password });
 
   const data = await response.json().catch(() => ({}));
+  return { response, data };
+}
 
-  if (!response.ok) {
-    fail(response.status, response.status === 401 ? MESSAGES.wrong : MESSAGES.other);
-  }
-
-  const user = data.user ?? data;
-
-  return {
-    user: {
-      id: user.id,
-      name: user.name ?? cleaned,
-      email: user.email ?? cleaned,
-      phone: user.phone ?? '',
-      roles: user.roles ?? ['donor'],
+export async function signupRequest(values) {
+  const { response, data } = await request('/auth/register', {
+    method: 'POST',
+    body: {
+      name: values.name.trim(),
+      email: values.email.trim().toLowerCase(),
+      phone: values.phone.replace(/[\s-]/g, ''),
+      password: values.password,
+      roles: values.roles,
+      bloodType: values.roles.includes('donor') ? values.bloodType : undefined,
+      governorate: values.governorate,
+      area: values.area,
+      terms: values.terms === true,
     },
-    token: data.token ?? null,
-  };
-}
-
-// Asks the server whether a saved token still works (it expires after 1 hour).
-// false = the server refused it (401/403) → log out.
-// true  = accepted, or the server had another problem (5xx): don't log anyone out for that.
-// A network error throws, and the caller keeps the user logged in (they may just be offline).
-export async function isTokenValid(token) {
-  const response = await request('/users/me', { token });
-  return response.status !== 401 && response.status !== 403;
-}
-
-export async function signupRequest({ name, email, password }) {
-  const cleaned = cleanIdentifier(email);
-
-  const response = await postJson('/auth/register', {
-    name: name.trim(),
-    email: cleaned,
-    password,
-    gender: 'male',
   });
 
-  const data = await response.json().catch(() => ({}));
-
   if (!response.ok) {
-    fail(response.status, response.status === 409 ? MESSAGES.duplicate : MESSAGES.other);
+    if (response.status === 409) fail(409, MESSAGES.duplicate);
+    if (response.status === 400) fail(400, MESSAGES.invalid);
+    fail(response.status, MESSAGES.other);
   }
 
-  const user = data.user ?? data;
+  return data.data.user;
+}
 
-  return {
-    id: user.id,
-    name: user.name ?? cleaned,
-    email: user.email ?? cleaned,
-    phone: user.phone ?? '',
-    roles: user.roles ?? ['donor'],
-  };
+export async function loginRequest({ email, password }) {
+  const { response, data } = await request('/auth/login', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase(), password },
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) fail(401, MESSAGES.wrong);
+    if (response.status === 403) fail(403, MESSAGES.blocked);
+    if (response.status === 429) fail(429, MESSAGES.tooMany);
+    if (response.status === 400) fail(400, MESSAGES.wrong);
+    fail(response.status, MESSAGES.other);
+  }
+
+  return data.data.user;
+}
+
+// Asks the server who is logged in (it reads the cookie).
+// Returns the user, or null if nobody is logged in (401) or the account is blocked (403).
+// Other problems (server down, offline) throw, so the caller can tell them apart from "logged out".
+export async function meRequest() {
+  const { response, data } = await request('/auth/me');
+
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) fail(response.status, MESSAGES.other);
+
+  return data.data.user;
+}
+
+// Only the server can delete an httpOnly cookie.
+export async function logoutRequest() {
+  await request('/auth/logout', { method: 'POST' });
 }

@@ -73,8 +73,7 @@ export default function SignupPage() {
     setSubmitting(true);
     setServerError('');
     try {
-      // Only name, email and password go to the instructor's API (see signupOptions.js)
-      await register({ name: values.name, email: values.email, password: values.password });
+      await register(values);
       setDone(true);
     } catch (err) {
       setServerError(err.message || 'حدث خطأ غير متوقع. الرجاء المحاولة لاحقاً.');
