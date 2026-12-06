@@ -15,6 +15,7 @@ import RequestDetailsPage from '@/pages/donor/RequestDetailsPage';
 import CertificatePage from '@/pages/donor/CertificatePage';
 import DonationHistoryPage from '@/pages/donor/DonationHistoryPage';
 import NewRequestPage from '@/pages/requester/NewRequestPage';
+import MyRequestsPage from '@/pages/requester/MyRequestsPage';
 import RequestProgressPage from '@/pages/requester/RequestProgressPage';
 import ConfirmDonationPage from '@/pages/requester/ConfirmDonationPage';
 import { HospitalProvider } from '@/pages/hospital/HospitalContext';
@@ -66,6 +67,7 @@ export default function App() {
             </Route>
 
             <Route path="requests">
+              <Route index element={<MyRequestsPage />} />
               <Route path="new/:step?" element={<NewRequestPage />} />
               <Route path=":id" element={<RequestProgressPage />} />
               <Route path=":id/confirm" element={<ConfirmDonationPage />} />

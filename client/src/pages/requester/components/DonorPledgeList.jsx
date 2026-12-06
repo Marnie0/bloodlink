@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { Phone, Users } from 'lucide-react';
 import TrustBadge from './TrustBadge';
 import { formatDateTime, formatPhone } from '../requesterFormat';
@@ -43,7 +42,7 @@ function ContactCard({ pledge }) {
   );
 }
 
-export default function DonorPledgeList({ requestId, pledges, needed }) {
+export default function DonorPledgeList({ pledges, needed }) {
   const waiting = Math.max(0, needed - pledges.length);
   return (
     <section className="bg-surface border-line rounded-card shadow-card mt-4 border">
@@ -66,12 +65,13 @@ export default function DonorPledgeList({ requestId, pledges, needed }) {
           <p className="text-ink-2 mx-auto mt-1 max-w-sm text-[0.88rem]">
             عادةً يوافق أول متبرع خلال ساعة. ستظهر الموافقات هنا تلقائيًا.
           </p>
-          <Link
-            to={`/requests/${requestId}/confirm`}
+          {/* بينزل لكارت المشاركة في نفس الصفحة */}
+          <a
+            href="#share"
             className="border-line hover:border-ink-3 rounded-field mt-4 inline-block border px-4 py-2 text-[0.88rem] font-semibold"
           >
             مشاركة الطلب
-          </Link>
+          </a>
         </div>
       ) : (
         <ul className="grid gap-2.5 p-4.5">

@@ -68,7 +68,7 @@ export default function DetailsStep({ draft, onChange, onNext }) {
       <div className="mt-5 flex justify-end">
         <button type="button" onClick={handleNext} className={buttonClass('primary')}>
           التالي: ورقة المستشفى
-          <ArrowLeft className="size-4" ari a-hidden="true" />
+          <ArrowLeft className="size-4" aria-hidden="true" />
         </button>
       </div>
     </StepCard>

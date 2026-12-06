@@ -77,6 +77,7 @@
   --color-warn-lt: #fff3d6; /* Warning bg */
   --color-info: #174e86; /* Info, links, pending */
   --color-info-lt: #e6eff8; /* Info bg */
+  --color-wa: #1f7a4d; /* WhatsApp share button (white text on it) */
   --color-focus: #f2b705; /* Focus ring (with 6px navy halo) */
 
   /* text sizes */

@@ -122,7 +122,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => setForgotOpen((o) => !o)}
                 aria-expanded={forgotOpen}
-                aria-controls="forgot-help"
+                aria-controls={forgotOpen ? 'forgot-help' : undefined}
                 className="text-small text-info hover:underline"
               >
                 نسيت كلمة المرور؟

@@ -4,6 +4,7 @@ import { partnerHospitals } from '@/lib/partnerHospitals';
 const SERVICES = [
   { title: 'تقديم طلب دم', to: '/requests/new', words: 'طلب دم مريض محتاج' },
   { title: 'الطلبات القريبة', to: '/donor/requests', words: 'تبرع متبرع طلبات عاجلة قريب' },
+  { title: 'طلباتي', to: '/requests', words: 'طلباتي متابعة طلب تأكيد تبرع' },
   { title: 'الاستعلام عن طلب', to: '/#ref', words: 'استعلام رقم مرجعي حالة طلب' },
   { title: 'إنشاء حساب', to: '/signup', words: 'تسجيل متبرع حساب جديد' },
   { title: 'تسجيل الدخول', to: '/login', words: 'دخول' },
