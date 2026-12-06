@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Hospital, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useDismiss } from '@/lib/useDismiss';
 
@@ -37,7 +38,7 @@ export default function UserMenu() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-controls="user-menu"
+        aria-controls={open ? 'user-menu' : undefined}
         className="border-line hover:border-ink-3 bg-surface flex items-center gap-2 rounded-full border p-0.75 text-[0.82rem] leading-tight sm:ps-3"
       >
         <span className="hidden text-start sm:block">
@@ -67,6 +68,17 @@ export default function UserMenu() {
             <p className="text-ink font-semibold">{user.name}</p>
             <p className="text-tiny text-ink-3">{roles}</p>
           </div>
+          {/* Phones have no hospital tab in the bottom bar, so staff reach their portal from here */}
+          {user.roles.includes('hospital') && (
+            <Link
+              to="/hospital"
+              onClick={close}
+              className="text-ink hover:bg-surface-2 rounded-field flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-semibold"
+            >
+              <Hospital className="size-4" aria-hidden="true" />
+              بوابة المستشفى
+            </Link>
+          )}
           <button
             type="button"
             onClick={logout}

@@ -80,7 +80,7 @@ export default function NotificationsMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-label={label}
         aria-expanded={open}
-        aria-controls="notifications-menu"
+        aria-controls={open ? 'notifications-menu' : undefined}
         className="border-line hover:border-ink-3 relative grid size-11 shrink-0 place-items-center rounded-full border"
       >
         <Bell aria-hidden="true" />

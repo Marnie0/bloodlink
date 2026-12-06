@@ -53,7 +53,7 @@ export default function HeaderSearch() {
           onFocus={() => setOpen(true)}
           placeholder="ابحث عن خدمة أو مستشفى"
           aria-label="ابحث عن خدمة أو مستشفى"
-          aria-controls="search-results"
+          aria-controls={showResults ? 'search-results' : undefined}
           aria-expanded={showResults}
           autoComplete="off"
           className="w-64 bg-transparent py-2 outline-none"
