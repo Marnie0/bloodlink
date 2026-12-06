@@ -44,10 +44,15 @@ export default function UserMenu() {
         <span className="hidden text-start sm:block">
           <span className="text-ink block font-semibold">{user.name}</span>
           <small className="text-ink-3">
-            {roles} ·{' '}
-            <span dir="ltr" className="font-semibold tabular-nums">
-              {user.id}
-            </span>
+            {roles}
+            {user.memberCode && (
+              <>
+                {' · '}
+                <span dir="ltr" className="font-semibold tabular-nums">
+                  {user.memberCode}
+                </span>
+              </>
+            )}
           </small>
         </span>
         <span
