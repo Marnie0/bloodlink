@@ -56,7 +56,7 @@ export default function PaperStep({
           صورة الورقة <span className="text-crimson-ink">*</span>
         </p>
         <p className="text-tiny text-ink-2 mb-3">
-          يجب أن يظهر ختم المستشفى واسم المريض والفصيلة وعدد الوحدات بوضوح. JPG أو PNG أو PDF، حتى 5 ميجابايت.
+          يجب أن يظهر ختم المستشفى واسم المريض والفصيلة وعدد الوحدات بوضوح. JPG أو PNG أو PDF، حتى 4 ميجابايت.
         </p>
 
         <label className="border-line bg-surface-2 rounded-field mb-3 flex cursor-pointer items-start gap-3 border p-3 text-[0.88rem] font-semibold">

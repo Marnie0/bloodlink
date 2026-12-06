@@ -31,8 +31,8 @@ export const HOSPITALS = [
   { id: 'HP-0012', name: 'مستشفى الرحمة العام', area: 'العباسية', isPartner: false },
 ];
 
-// حدود رفع الورقة (US-02: 5 ميجا)
-export const MAX_FILE_MB = 5;
+// حدود رفع الورقة: 4 ميجا، لأن Vercel بيرفض أي طلب أكبر من 4.5 ميجا (PR #49)
+export const MAX_FILE_MB = 4;
 export const ACCEPTED_FILES = ['image/jpeg', 'image/png', 'application/pdf'];
 
 // نصوص نتيجة الفحص (FR-10: النصوص ثابتة، والفحص الآلي عمره ما يقول "أصلية")
