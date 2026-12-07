@@ -1,9 +1,9 @@
 import { cardClass, enNum } from '../homeFormat';
 
-// "المنصة بالأرقام": four numbers, the first one with a small weekly bar chart.
+// "المنصة بالأرقام": four numbers.
 export default function PlatformStats({ stats }) {
   const items = [
-    { value: stats.donors, label: 'متبرع مسجّل', trend: stats.donorsTrend },
+    { value: stats.donors, label: 'متبرع مسجّل' },
     { value: stats.verifiedDonors, label: 'متبرع موثّق من مستشفى شريك' },
     { value: stats.activeRequests, label: 'طلب نشط الآن' },
     { value: stats.partnerHospitals, label: 'مستشفى شريك' },
@@ -25,26 +25,9 @@ export default function PlatformStats({ stats }) {
             >
               {enNum(item.value)}
             </dd>
-            {item.trend && <Spark values={item.trend} />}
           </div>
         ))}
       </dl>
     </article>
-  );
-}
-
-// Decoration: the numbers are already written above, so screen readers skip it
-function Spark({ values }) {
-  const last = values.length - 1;
-  return (
-    <div aria-hidden="true" className="order-3 mt-1.5 flex h-[22px] items-end gap-[3px]">
-      {values.map((height, i) => (
-        <i
-          key={i}
-          style={{ height: `${height}%` }}
-          className={`flex-1 rounded-[3px] ${i === last ? 'bg-teal' : 'bg-teal-lt hc:border-ink hc:border hc:bg-transparent'}`}
-        />
-      ))}
-    </div>
   );
 }
