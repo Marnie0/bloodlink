@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Droplet, Hospital, Search, UserPlus } from 'lucide-react';
 import { arNum } from './homeFormat';
-import { platformStats, requestsByType, urgentRequests } from './homeData';
+import { urgentRequests } from './homeData';
+import { usePublicStats } from './usePublicStats';
 import HomeHero from './components/HomeHero';
 import HowItWorks from './components/HowItWorks';
 import PageFeedback from './components/PageFeedback';
@@ -22,6 +23,7 @@ function focusLookup(event) {
 
 export default function HomePage() {
   const { hash } = useLocation();
+  const stats = usePublicStats();
 
   // Links like "/#partners" or "/#ref" (from the header search): scroll to that part,
   // and put the cursor in it if it's a field
@@ -34,10 +36,7 @@ export default function HomePage() {
 
   return (
     <>
-      <HomeHero
-        activeRequests={platformStats.activeRequests}
-        partnerHospitals={platformStats.partnerHospitals}
-      />
+      <HomeHero activeRequests={stats?.activeRequests} partnerHospitals={stats?.partnerHospitals} />
 
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <div className="relative z-2 -mt-[72px] grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -78,12 +77,12 @@ export default function HomePage() {
             icon={Hospital}
             title="المستشفيات الشريكة"
             text="الدليل، وبوابة الموظفين لمسح رموز الحضور."
-            meta={`${arNum(platformStats.partnerHospitals)} مستشفى`}
+            meta={`${arNum(stats?.partnerHospitals)} مستشفى`}
             cta="تصفّح"
           />
 
-          <TypeFilter counts={requestsByType} />
-          <PlatformStats stats={platformStats} />
+          <TypeFilter counts={stats?.activeByType ?? {}} />
+          <PlatformStats stats={stats ?? {}} />
           <HowItWorks />
           <TrustLevels />
           <RulesBar />
