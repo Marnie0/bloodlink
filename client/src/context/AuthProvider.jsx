@@ -1,28 +1,51 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthContext } from '@/context/AuthContext';
-import { loginRequest } from '@/pages/auth/auth';
+import { loginRequest, logoutRequest, meRequest, signupRequest } from '@/pages/auth/auth';
 
-const STORAGE_KEY = 'bl-user';
-
+// The login lives in an httpOnly cookie that only the server can read, so nothing is saved here.
+// loading = true until we've asked the server who is logged in (once, when the app opens).
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY) ?? sessionStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  async function login({ identifier, password, remember }) {
-    const loggedIn = await loginRequest({ identifier, password, remember });
-    const storage = remember ? localStorage : sessionStorage;
-    storage.setItem(STORAGE_KEY, JSON.stringify(loggedIn));
+  useEffect(() => {
+    let cancelled = false;
+
+    meRequest()
+      .then((me) => {
+        if (!cancelled) setUser(me);
+      })
+      .catch(() => {}) // offline or server down: treat as a visitor for now
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Register doesn't set the cookie, so log in right after with the same email and password.
+  async function register(values) {
+    await signupRequest(values);
+    const loggedIn = await loginRequest({ email: values.email, password: values.password });
     setUser(loggedIn);
     return loggedIn;
   }
 
-  function logout() {
-    localStorage.removeItem(STORAGE_KEY);
-    sessionStorage.removeItem(STORAGE_KEY);
-    setUser(null);
+  async function login({ email, password }) {
+    const loggedIn = await loginRequest({ email, password });
+    setUser(loggedIn);
+    return loggedIn;
   }
 
-  return <AuthContext value={{ user, login, logout }}>{children}</AuthContext>;
+  async function logout() {
+    try {
+      await logoutRequest();
+    } finally {
+      setUser(null);
+    }
+  }
+
+  return <AuthContext value={{ user, loading, login, logout, register }}>{children}</AuthContext>;
 }

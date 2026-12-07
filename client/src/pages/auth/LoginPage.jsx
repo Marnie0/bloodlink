@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Notice from '@/components/ui/Notice';
@@ -6,34 +6,44 @@ import { useAuth } from '@/context/AuthContext';
 import { useState } from 'react';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // ProtectedRoute saves the page they wanted before sending them here
+  const from = location.state?.from;
+  const target = from ? `${from.pathname}${from.search}${from.hash}` : '/';
 
   async function handleSubmit(e) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const identifier = data.get('identifier');
+    const email = data.get('email');
     const password = data.get('password');
-    const remember = data.get('remember') === 'on';
 
-    if (!identifier.trim() || !password.trim()) {
-      setError('الرجاء إدخال البريد الإلكتروني أو رقم الهاتف وكلمة المرور.');
+    if (!email.trim() || !password.trim()) {
+      setError('الرجاء إدخال البريد الإلكتروني وكلمة المرور.');
       return;
     }
 
     setSubmitting(true);
     setError('');
     try {
-      await login({ identifier, password, remember });
-      navigate('/', { replace: true });
+      await login({ email, password });
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err.message || 'حدث خطأ أثناء تسجيل الدخول. الرجاء المحاولة لاحقاً.');
     } finally {
       setSubmitting(false);
     }
+  }
+
+  // Already logged in (and not in the middle of logging in): nothing to do here
+  if (user && !submitting) {
+    return <Navigate to={target} replace />;
   }
 
   return (
@@ -64,16 +74,16 @@ export default function LoginPage() {
               )}
             </div>
             <div className="mb-3.5">
-              <label htmlFor="identifier" className="mb-1 block text-[0.86rem] font-semibold">
-                البريد الإلكتروني أو رقم الهاتف
+              <label htmlFor="email" className="mb-1 block text-[0.86rem] font-semibold">
+                البريد الإلكتروني
               </label>
               <input
-                id="identifier"
-                name="identifier"
-                type="text"
+                id="email"
+                name="email"
+                type="email"
                 dir="ltr"
-                autoComplete="username"
-                placeholder="010 1234 5678"
+                autoComplete="email"
+                placeholder="name@example.com"
                 className="rounded-field border-line bg-surface-2 focus:border-navy focus:bg-surface w-full border px-3 py-2.5 lg:py-3"
               />
             </div>
@@ -107,15 +117,25 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-              <label className="text-small flex items-center gap-1.5">
-                <input type="checkbox" name="remember" className="checkbox checkbox-sm" />
-                تذكرني على هذا الجهاز
-              </label>
-              <a href="#" className="text-small text-info hover:underline">
+            <div className="mb-4 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setForgotOpen((o) => !o)}
+                aria-expanded={forgotOpen}
+                aria-controls={forgotOpen ? 'forgot-help' : undefined}
+                className="text-small text-info hover:underline"
+              >
                 نسيت كلمة المرور؟
-              </a>
+              </button>
             </div>
+
+            {forgotOpen && (
+              <div id="forgot-help">
+                <Notice tone="info" small title="استعادة كلمة المرور">
+                  استعادة كلمة المرور عبر البريد الإلكتروني غير متاحة حالياً، وستتوفر قريباً.
+                </Notice>
+              </div>
+            )}
 
             <button
               type="submit"
