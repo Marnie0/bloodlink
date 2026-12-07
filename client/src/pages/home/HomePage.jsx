@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Droplet, Hospital, Search, UserPlus } from 'lucide-react';
-import { partnerHospitals } from '@/lib/partnerHospitals';
 import { arNum } from './homeFormat';
 import { platformStats, requestsByType, urgentRequests } from './homeData';
 import HomeHero from './components/HomeHero';
@@ -90,7 +89,7 @@ export default function HomePage() {
           <RulesBar />
         </div>
 
-        <PartnerHospitals hospitals={partnerHospitals} />
+        <PartnerHospitals />
         <PageFeedback />
       </div>
     </>
