@@ -1,6 +1,4 @@
-// Our backend, through the proxy: Vite forwards /api in development, Vercel forwards it online.
-// Same site as the page, so the browser sends the httpOnly login cookie by itself.
-const API_URL = '/api';
+import { request } from '@/lib/api';
 
 const MESSAGES = {
   wrong: 'البريد الإلكتروني أو كلمة المرور غير صحيحة. الرجاء المحاولة مرة أخرى.',
@@ -16,23 +14,6 @@ function fail(status, message) {
   const error = new Error(message);
   error.status = status;
   throw error;
-}
-
-// One place that talks to the server. Returns { response, data }, where data is the parsed JSON body.
-async function request(path, { method = 'GET', body } = {}) {
-  let response;
-  try {
-    response = await fetch(`${API_URL}${path}`, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  } catch {
-    fail(0, MESSAGES.network);
-  }
-
-  const data = await response.json().catch(() => ({}));
-  return { response, data };
 }
 
 export async function signupRequest(values) {

@@ -12,15 +12,22 @@ import {
   Users,
 } from 'lucide-react';
 import { useAdmin } from './AdminContext';
-import { Badge, EmptyState, Panel } from './AdminUI';
+import { Badge, EmptyState, Panel, LoadingState, ErrorState } from './AdminUI';
 import { formatDate, formatNumber } from './adminData';
+import { useAuth } from '@/context/AuthContext';
 
 export default function AdminDashboardPage() {
-  const { data } = useAdmin();
+  const { overview } = useAdmin();
+  const { user } = useAuth();
+  if (overview.loading) return <LoadingState />;
+  if (overview.error) return <ErrorState error={overview.error} onRetry={overview.refresh} />;
+  const data = overview.data;
+  if (!data) return null;
+  const { statistics, needsAttention, demoFields } = data;
   const queues = [
     {
       title: 'أوراق تحتاج إلى مراجعتك',
-      count: data.papers.filter((item) => item.status === 'pending').length,
+      count: needsAttention.pendingPapers,
       text: 'مستندات تعذّر فحصها آليًا',
       to: '/admin/papers',
       icon: FileCheck2,
@@ -28,7 +35,7 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'بلاغات بانتظار الإجراء',
-      count: data.reports.filter((item) => item.status === 'open').length,
+      count: needsAttention.openReports,
       text: 'راجع التفاصيل واتخذ القرار',
       to: '/admin/reports',
       icon: Flag,
@@ -36,7 +43,7 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'طلبات شراكة جديدة',
-      count: data.hospitals.filter((item) => item.status === 'pending').length,
+      count: needsAttention.pendingHospitals,
       text: 'مستشفيات ترغب في الانضمام',
       to: '/admin/hospitals',
       icon: Hospital,
@@ -46,43 +53,43 @@ export default function AdminDashboardPage() {
   const stats = [
     {
       title: 'طلبات الدم النشطة',
-      value: '٢٧',
+      value: formatNumber(statistics.activeRequests),
       label: 'تحتاج إلى متبرعين الآن',
       icon: Droplets,
       tone: 'danger',
     },
     {
       title: 'المتبرعون المسجّلون',
-      value: '١٬٢٨٤',
-      label: '١٬٢٠٦ متبرعين موثّقين',
+      value: formatNumber(statistics.registeredDonors),
+      label: `${formatNumber(statistics.verifiedDonors)} متبرعين موثّقين${demoFields.includes('verifiedDonors') ? ' · قيمة توضيحية' : ''}`,
       icon: Users,
       tone: 'teal',
     },
     {
       title: 'متوسط أول استجابة',
-      value: '١٢',
+      value: formatNumber(statistics.averageFirstResponseMinutes),
       unit: 'دقيقة',
-      label: 'من نشر الطلب حتى أول قبول',
+      label: `من نشر الطلب حتى أول قبول${demoFields.includes('averageFirstResponseMinutes') ? ' · قيمة توضيحية' : ''}`,
       icon: Clock3,
       tone: 'info',
     },
     {
       title: 'البلاغات المفتوحة',
       value: formatNumber(queues[1].count),
-      label: `${formatNumber(data.bannedUsers.length)} حسابات محظورة حاليًا`,
+      label: `${formatNumber(statistics.bannedUsers)} حسابات محظورة حاليًا`,
       icon: Flag,
       tone: 'warn',
     },
   ];
-  const pendingPapers = data.papers.filter((item) => item.status === 'pending');
+  const pendingPapers = data.latestPendingPapers;
   return (
     <>
       <div className={ui.sectionHeading}>
         <div>
-          <h2>أهلًا خالد، يوم جديد وفرصة للمساعدة</h2>
+          <h2>أهلًا {user.name?.split(' ')[0] || 'بك'}، يوم جديد وفرصة للمساعدة</h2>
           <p>إليك ملخص المنصة وما يحتاج إلى متابعتك.</p>
         </div>
-        <Badge tone="neutral">إحصائيات توضيحية</Badge>
+        <Badge tone="neutral">{demoFields.length ? 'تتضمن قيمًا توضيحية محددة' : 'إحصائيات المنصة'}</Badge>
       </div>
       <div className={ui.stats}>
         {stats.map((stat) => {
@@ -151,7 +158,7 @@ export default function AdminDashboardPage() {
                     <small>
                       {item.type} · {item.hospital}
                     </small>
-                    <span className={ui.ref}>{item.id}</span>
+                    <span className={ui.ref}>{item.reference}</span>
                   </div>
                   <span className={ui.pendingEnd}>
                     <Badge tone={item.urgent ? 'danger' : 'warn'}>
@@ -163,10 +170,13 @@ export default function AdminDashboardPage() {
               ))}
             </div>
           ) : (
-            <EmptyState title="انتهيت من مراجعة الأوراق" text="لا توجد أوراق معلّقة في النسخة التجريبية." />
+            <EmptyState title="انتهيت من مراجعة الأوراق" text="لا توجد أوراق بانتظار المراجعة حاليًا." />
           )}
         </Panel>
-        <Panel title="آخر إجراءات الإدارة" aside={<span className={ui.small}>سجل محلي</span>}>
+        <Panel title="آخر إجراءات الإدارة" aside={<span className={ui.small}>سجل الإدارة</span>}>
+          {!data.activities.length && (
+            <EmptyState title="لا توجد إجراءات مسجّلة" text="تظهر هنا قرارات الإدارة المسجّلة على الخادم." />
+          )}
           <ol className={ui.timeline}>
             {data.activities.slice(0, 4).map((item) => (
               <li key={item.id}>
@@ -184,10 +194,7 @@ export default function AdminDashboardPage() {
         <ShieldCheck size={29} />
         <div>
           <h3>مراجعة دقيقة، ومجتمع أكثر أمانًا</h3>
-          <p>
-            قبول ورقة من مستشفى غير شريك يمنح علامة «ورقة تبدو سليمة». علامة «موثّق» تتطلب تأكيد المستشفى
-            الشريك.
-          </p>
+          <p>قبول الورقة قرار مراجعة إدارية للمستند، ولا يُعد تحققًا طبيًا أو تأكيدًا لصلاحية التبرع.</p>
         </div>
         <Link to="/admin/papers" className={`${ui.btn} ${ui.btnOutline} ${ui.btnSmall}`}>
           مراجعة الأوراق
