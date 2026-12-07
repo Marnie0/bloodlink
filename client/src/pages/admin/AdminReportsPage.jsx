@@ -12,32 +12,27 @@ import {
   Panel,
   ReviewButton,
   ReviewNote,
+  QueryState,
+  RecordDialog,
 } from './AdminUI';
-import { formatDate, formatNumber, matchesSearch } from './adminData';
+import { formatDate, formatNumber } from './adminData';
+import { useAdminList } from './useAdminQuery';
 
 export default function AdminReportsPage() {
-  const { data, decide, unban } = useAdmin();
+  const { overview, decide, unban, pending } = useAdmin();
   const [tab, setTab] = useState('reports');
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('open');
-  const [page, setPage] = useState(1);
+  const list = useAdminList(tab === 'reports' ? 'reports' : 'bans', 'open');
+  const { query, status, page, setQuery, setStatus, setPage } = list;
   const [selectedId, setSelectedId] = useState(null);
-  const [unbanId, setUnbanId] = useState(null);
-  const selected = data.reports.find((item) => item.id === selectedId);
-  const bannedUser = data.bannedUsers.find((item) => item.id === unbanId);
-  const rows =
-    tab === 'banned'
-      ? data.bannedUsers.filter((item) => matchesSearch(item, query))
-      : data.reports.filter(
-          (item) => (status === 'all' || item.status === status) && matchesSearch(item, query),
-        );
+  const [bannedUser, setBannedUser] = useState(null);
+  const rows = list.data?.items || [];
   const reportColumns = [
     {
       label: 'البلاغ',
       render: (item) => (
         <>
           <b>{item.subject}</b>
-          <span className={ui.ref}>{item.id}</span>
+          <span className={ui.ref}>{item.reference}</span>
         </>
       ),
     },
@@ -75,7 +70,7 @@ export default function AdminReportsPage() {
       render: (item) => (
         <>
           <b>{item.name}</b>
-          <span className={ui.ref}>{item.id}</span>
+          <span className={ui.ref}>{item.reference}</span>
         </>
       ),
     },
@@ -84,7 +79,7 @@ export default function AdminReportsPage() {
     { label: 'الحالة', render: () => <Badge tone="danger">محظور حاليًا</Badge> },
     {
       label: 'الإجراء',
-      render: (item) => <ReviewButton onClick={() => setUnbanId(item.id)}>إلغاء الحظر</ReviewButton>,
+      render: (item) => <ReviewButton onClick={() => setBannedUser(item)}>إلغاء الحظر</ReviewButton>,
     },
   ];
   function changeTab(value) {
@@ -96,16 +91,16 @@ export default function AdminReportsPage() {
     <>
       <div className={ui.tabs} role="group" aria-label="عرض البلاغات أو الحسابات المحظورة">
         <button aria-pressed={tab === 'reports'} onClick={() => changeTab('reports')}>
-          <Flag size={18} /> البلاغات{' '}
-          <span>{formatNumber(data.reports.filter((item) => item.status === 'open').length)}</span>
+          <Flag size={18} /> البلاغات <span>{formatNumber(overview.data?.statistics.openReports)}</span>
         </button>
         <button aria-pressed={tab === 'banned'} onClick={() => changeTab('banned')}>
-          <ShieldBan size={18} /> الحسابات المحظورة <span>{formatNumber(data.bannedUsers.length)}</span>
+          <ShieldBan size={18} /> الحسابات المحظورة{' '}
+          <span>{formatNumber(overview.data?.statistics.bannedUsers)}</span>
         </button>
       </div>
       <Panel
         title={tab === 'reports' ? 'بلاغات المستخدمين' : 'الحسابات المحظورة'}
-        aside={<Badge tone="neutral">{formatNumber(rows.length)} سجلات</Badge>}
+        aside={<Badge tone="neutral">{formatNumber(list.data?.pagination.total)} سجلات</Badge>}
       >
         {tab === 'reports' ? (
           <Filters
@@ -138,70 +133,94 @@ export default function AdminReportsPage() {
             placeholder="ابحث في الحسابات المحظورة…"
           />
         )}
-        <DataTable
-          rows={rows}
-          columns={tab === 'reports' ? reportColumns : bannedColumns}
-          caption={tab === 'reports' ? 'البلاغات وحالة معالجتها' : 'الحسابات المحظورة حاليًا'}
-          page={page}
-          onPage={setPage}
-          onRowClick={(item) => (tab === 'reports' ? setSelectedId(item.id) : setUnbanId(item.id))}
-        />
+        <QueryState query={list}>
+          <DataTable
+            rows={rows}
+            pagination={list.data?.pagination}
+            columns={tab === 'reports' ? reportColumns : bannedColumns}
+            caption={tab === 'reports' ? 'البلاغات وحالة معالجتها' : 'الحسابات المحظورة حاليًا'}
+            page={page}
+            onPage={setPage}
+            onRowClick={(item) => (tab === 'reports' ? setSelectedId(item.id) : setBannedUser(item))}
+          />
+        </QueryState>
       </Panel>
       <p className={ui.bottomHint}>
         راجع التفاصيل قبل اتخاذ القرار. إلغاء الحظر لا يغيّر قرار البلاغ السابق، ويُسجّل كإجراء مستقل.
       </p>
-      {selected && (
-        <Modal title="مراجعة البلاغ" subtitle={selected.id} onClose={() => setSelectedId(null)}>
-          <div className={ui.modalSectionTitle}>
-            <h3>{selected.subject}</h3>
-            <Badge status={selected.status} />
-          </div>
-          <Details
-            items={[
-              ['الحساب المُبلّغ عنه', `${selected.account} · ${selected.userId}`],
-              ['مقدّم البلاغ', selected.reporter],
-              ['الطلب المرتبط', <bdi key="req">{selected.request}</bdi>],
-              ['التصنيف', selected.category],
-              ['التاريخ', formatDate(selected.date)],
-            ]}
-          />
-          <div className={ui.evidence}>
-            <h3>وصف البلاغ</h3>
-            <p>{selected.details}</p>
-            <h3>المعلومات المتاحة · تجريبي</h3>
-            <blockquote>{selected.evidence}</blockquote>
-          </div>
-          {selected.status === 'open' ? (
-            <DecisionForm
-              key={selected.id}
-              options={[
-                { value: 'dismissed', label: 'حفظ البلاغ', confirm: 'حفظ البلاغ دون إجراء' },
-                { value: 'warned', label: 'تنبيه الحساب', confirm: 'تسجيل تنبيه تجريبي' },
-                { value: 'banned', label: 'حظر الحساب', confirm: 'تأكيد حظر الحساب' },
-              ]}
-              onSubmit={(action, note) => {
-                decide('reports', selected.id, action, note);
-                setSelectedId(null);
-              }}
-              onCancel={() => setSelectedId(null)}
-              noteHint="القرار تجريبي ولا يرسل أي رسائل فعلية للمستخدمين."
-            />
-          ) : (
-            <ReviewNote item={selected} />
+      {selectedId && (
+        <RecordDialog
+          resource="reports"
+          id={selectedId}
+          title="مراجعة البلاغ"
+          onClose={() => setSelectedId(null)}
+        >
+          {(selected, refreshDetails) => (
+            <>
+              <div className={ui.modalSectionTitle}>
+                <h3>{selected.subject}</h3>
+                <Badge status={selected.status} />
+              </div>
+              <Details
+                items={[
+                  ['الحساب المُبلّغ عنه', `${selected.account} · ${selected.userId}`],
+                  ['مقدّم البلاغ', selected.reporter],
+                  ['الطلب المرتبط', <bdi key="req">{selected.request}</bdi>],
+                  ['التصنيف', selected.category],
+                  ['التاريخ', formatDate(selected.date)],
+                ]}
+              />
+              <div className={ui.evidence}>
+                <h3>وصف البلاغ</h3>
+                <p>{selected.details}</p>
+                <h3>الأدلة والمعلومات المتاحة</h3>
+                <blockquote>{selected.evidence}</blockquote>
+              </div>
+              {selected.status === 'open' ? (
+                <DecisionForm
+                  key={selected.id}
+                  options={[
+                    { value: 'dismissed', label: 'حفظ البلاغ', confirm: 'حفظ البلاغ دون إجراء' },
+                    { value: 'warned', label: 'تسجيل تنبيه للحساب', confirm: 'تأكيد تسجيل التنبيه' },
+                    { value: 'banned', label: 'حظر الحساب', confirm: 'تأكيد حظر الحساب' },
+                  ]}
+                  onSubmit={async (action, note) => {
+                    await decide('reports', selected.id, action, note);
+                    list.refresh();
+                    setSelectedId(null);
+                  }}
+                  onCancel={() => setSelectedId(null)}
+                  onRefresh={() => {
+                    refreshDetails();
+                    list.refresh();
+                    overview.refresh();
+                  }}
+                  noteHint="التنبيه يُسجّل في الحساب؛ لا يعني إرسال إشعار للمستخدم."
+                />
+              ) : (
+                <ReviewNote item={selected} />
+              )}
+            </>
           )}
-        </Modal>
+        </RecordDialog>
       )}
       {bannedUser && (
-        <Modal title="إلغاء حظر الحساب" subtitle={bannedUser.name} onClose={() => setUnbanId(null)}>
+        <Modal
+          title="إلغاء حظر الحساب"
+          subtitle={bannedUser.name}
+          onClose={() => setBannedUser(null)}
+          busy={pending.includes(`bans:${bannedUser.id}`)}
+        >
           <p>سبب الحظر الحالي: {bannedUser.reason}</p>
           <DecisionForm
             options={[{ value: 'unban', label: 'السماح للحساب بالعودة', confirm: 'تأكيد إلغاء الحظر' }]}
             noteLabel="سبب إلغاء الحظر"
-            onSubmit={(_, reason) => {
-              unban(bannedUser.id, reason);
-              setUnbanId(null);
+            onSubmit={async (_, reason) => {
+              await unban(bannedUser.id, reason);
+              list.refresh();
+              setBannedUser(null);
             }}
-            onCancel={() => setUnbanId(null)}
+            onCancel={() => setBannedUser(null)}
           />
         </Modal>
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AuthContext } from '@/context/AuthContext';
 import { loginRequest, logoutRequest, meRequest, signupRequest } from '@/pages/auth/auth';
 
@@ -25,6 +25,8 @@ export default function AuthProvider({ children }) {
     };
   }, []);
 
+  const invalidateSession = useCallback(() => setUser(null), []);
+
   // Register doesn't set the cookie, so log in right after with the same email and password.
   async function register(values) {
     await signupRequest(values);
@@ -47,5 +49,9 @@ export default function AuthProvider({ children }) {
     }
   }
 
-  return <AuthContext value={{ user, loading, login, logout, register }}>{children}</AuthContext>;
+  return (
+    <AuthContext value={{ user, loading, login, logout, register, invalidateSession }}>
+      {children}
+    </AuthContext>
+  );
 }

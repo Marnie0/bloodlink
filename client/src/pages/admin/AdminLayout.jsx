@@ -9,14 +9,14 @@ import {
   Hospital,
   LayoutDashboard,
   Moon,
-  RotateCcw,
   ShieldCheck,
   Sun,
 } from 'lucide-react';
 import AdminProvider from './AdminProvider';
 import { useAdmin } from './AdminContext';
 import { formatNumber } from './adminData';
-import { Modal } from './AdminUI';
+import { ErrorState } from './AdminUI';
+import { useAuth } from '@/context/AuthContext';
 
 const pages = [
   {
@@ -54,19 +54,17 @@ const pages = [
 function AdminShell() {
   const { pathname } = useLocation();
   const page = pages.find((entry) => entry.to === pathname.replace(/\/$/, '')) || pages[0];
-  const { data, notice, storageError, resetDemo } = useAdmin();
+  const { overview, notice } = useAdmin();
+  const { user } = useAuth();
+  const attention = overview.data?.needsAttention;
   const [theme, setTheme] = useState(() =>
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   );
-  const [resetOpen, setResetOpen] = useState(false);
   useEffect(() => {
     // Clear preferences left by the removed font-size and contrast controls.
     document.documentElement.classList.remove('fs-s', 'fs-l', 'hc');
   }, []);
-  const pendingCount =
-    data.papers.filter((item) => item.status === 'pending').length +
-    data.reports.filter((item) => item.status === 'open').length +
-    data.hospitals.filter((item) => item.status === 'pending').length;
+  const pendingCount = attention?.total;
   useEffect(() => {
     const previous = document.title;
     document.title = `${page.title} · رابط الحياة`;
@@ -113,10 +111,10 @@ function AdminShell() {
           </Link>
           <div className={ui.headerActions}>
             <span className={ui.adminUser}>
-              <span className={ui.avatar}>خ أ</span>
+              <span className={ui.avatar}>{user.name?.trim().slice(0, 2) || 'إ'}</span>
               <span>
-                <b>خالد عاطف</b>
-                <small>مسؤول النظام · تجريبي</small>
+                <b>{user.name}</b>
+                <small>مسؤول النظام</small>
               </span>
             </span>
           </div>
@@ -161,9 +159,11 @@ function AdminShell() {
               {pages.map((entry) => {
                 const Icon = entry.icon;
                 const count = entry.collection
-                  ? data[entry.collection].filter(
-                      (item) => item.status === (entry.collection === 'reports' ? 'open' : 'pending'),
-                    ).length
+                  ? attention?.[
+                      { papers: 'pendingPapers', reports: 'openReports', hospitals: 'pendingHospitals' }[
+                        entry.collection
+                      ]
+                    ]
                   : null;
                 return (
                   <NavLink
@@ -186,19 +186,9 @@ function AdminShell() {
             </div>
           </aside>
           <div id="admin-content" tabIndex={-1} className={ui.content}>
-            <div className={ui.demoNote}>
-              <span>
-                <span className={ui.demoDot} /> نسخة عرض تفاعلية
-              </span>
-              <p>
-                {storageError
-                  ? 'التخزين المحلي غير متاح؛ التغييرات محفوظة خلال الجلسة الحالية فقط.'
-                  : 'بيانات تجريبية · القرارات محفوظة على هذا المتصفح فقط.'}
-              </p>
-              <button className={ui.demoReset} onClick={() => setResetOpen(true)}>
-                <RotateCcw size={14} /> إعادة البيانات التجريبية
-              </button>
-            </div>
+            {overview.error && pathname !== '/admin' && (
+              <ErrorState error={overview.error} onRetry={overview.refresh} />
+            )}
             <Outlet />
           </div>
         </div>
@@ -215,29 +205,20 @@ function AdminShell() {
           </>
         )}
       </div>
-      {resetOpen && (
-        <Modal title="إعادة البيانات التجريبية؟" onClose={() => setResetOpen(false)}>
-          <p>سيتم مسح قرارات المراجعة والحظر المحلية واستعادة الأمثلة الأصلية في جزء الإدارة.</p>
-          <div className={ui.actions}>
-            <button
-              className={`${ui.btn} ${ui.btnDanger}`}
-              onClick={() => {
-                resetDemo();
-                setResetOpen(false);
-              }}
-            >
-              إعادة البيانات
-            </button>
-            <button className={`${ui.btn} ${ui.btnOutline}`} onClick={() => setResetOpen(false)}>
-              إلغاء
-            </button>
-          </div>
-        </Modal>
-      )}
     </div>
   );
 }
 export default function AdminLayout() {
+  const { user } = useAuth();
+  if (!user?.roles?.includes('admin'))
+    return (
+      <div className="mx-auto max-w-3xl p-6" dir="rtl">
+        <ErrorState error={{ message: 'هذه الصفحة متاحة لمسؤولي الإدارة فقط.' }} />
+        <Link className={`${ui.btn} ${ui.btnOutline}`} to="/">
+          العودة للرئيسية
+        </Link>
+      </div>
+    );
   return (
     <AdminProvider>
       <AdminShell />

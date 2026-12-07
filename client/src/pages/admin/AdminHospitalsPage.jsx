@@ -8,24 +8,22 @@ import {
   DecisionForm,
   Details,
   Filters,
-  Modal,
   Panel,
   ReviewButton,
   ReviewNote,
-  SampleDocument,
+  DocumentPreview,
+  QueryState,
+  RecordDialog,
 } from './AdminUI';
-import { formatDate, formatNumber, matchesSearch } from './adminData';
+import { formatDate, formatNumber } from './adminData';
+import { useAdminList } from './useAdminQuery';
 
 export default function AdminHospitalsPage() {
-  const { data, decide } = useAdmin();
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('pending');
-  const [page, setPage] = useState(1);
+  const { decide } = useAdmin();
+  const list = useAdminList('hospitals');
+  const { query, status, page, setQuery, setStatus, setPage } = list;
   const [selectedId, setSelectedId] = useState(null);
-  const selected = data.hospitals.find((item) => item.id === selectedId);
-  const rows = data.hospitals.filter(
-    (item) => (status === 'all' || item.status === status) && matchesSearch(item, query),
-  );
+  const rows = list.data?.items || [];
   const columns = [
     {
       label: 'المستشفى',
@@ -36,7 +34,7 @@ export default function AdminHospitalsPage() {
           </span>
           <div>
             <b>{item.name}</b>
-            <span className={ui.ref}>{item.id}</span>
+            <span className={ui.ref}>{item.reference}</span>
           </div>
         </div>
       ),
@@ -57,7 +55,7 @@ export default function AdminHospitalsPage() {
     {
       label: 'الحالة',
       render: (item) => (
-        <Badge status={item.status}>{item.status === 'approved' ? 'شريك معتمد' : undefined}</Badge>
+        <Badge status={item.status}>{item.status === 'approved' ? 'معتمد' : undefined}</Badge>
       ),
     },
     {
@@ -76,16 +74,21 @@ export default function AdminHospitalsPage() {
           {
             icon: Clock3,
             label: 'طلبات بانتظار المراجعة',
-            count: data.hospitals.filter((item) => item.status === 'pending').length,
+            count: list.data?.statistics?.pending,
             tone: 'warn',
           },
           {
             icon: CheckCircle2,
-            label: 'شركاء معتمدون في العرض',
-            count: data.hospitals.filter((item) => item.status === 'approved').length,
+            label: 'مستشفيات معتمدة',
+            count: list.data?.statistics?.approved,
             tone: 'ok',
           },
-          { icon: Building2, label: 'إجمالي طلبات الشراكة', count: data.hospitals.length, tone: 'info' },
+          {
+            icon: Building2,
+            label: 'إجمالي طلبات الشراكة',
+            count: list.data?.statistics?.total,
+            tone: 'info',
+          },
         ].map((stat) => {
           const Icon = stat.icon;
           return (
@@ -101,7 +104,7 @@ export default function AdminHospitalsPage() {
           );
         })}
       </div>
-      <Panel title="طلبات انضمام المستشفيات" aside={<Badge tone="neutral">شراكة من أجل الحياة</Badge>}>
+      <Panel title="المستشفيات وطلبات الانضمام" aside={<Badge tone="neutral">شراكة من أجل الحياة</Badge>}>
         <Filters
           query={query}
           onQuery={(value) => {
@@ -117,61 +120,75 @@ export default function AdminHospitalsPage() {
           options={[
             ['pending', 'بانتظار المراجعة'],
             ['all', 'كل المستشفيات'],
-            ['approved', 'الشركاء المعتمدون'],
+            ['approved', 'المستشفيات المعتمدة'],
             ['rejected', 'الطلبات المرفوضة'],
           ]}
         />
-        <DataTable
-          rows={rows}
-          columns={columns}
-          caption="طلبات شراكة المستشفيات وحالة اعتمادها"
-          page={page}
-          onPage={setPage}
-          onRowClick={(item) => setSelectedId(item.id)}
-        />
+        <QueryState query={list}>
+          <DataTable
+            rows={rows}
+            pagination={list.data?.pagination}
+            columns={columns}
+            caption="طلبات شراكة المستشفيات وحالة اعتمادها"
+            page={page}
+            onPage={setPage}
+            onRowClick={(item) => setSelectedId(item.id)}
+          />
+        </QueryState>
       </Panel>
-      <p className={ui.bottomHint}>
-        حساب المستشفى يظل غير نشط حتى الاعتماد. في هذه النسخة، يتغير وضع الطلب محليًا فقط.
-      </p>
-      {selected && (
-        <Modal wide title="مراجعة طلب الشراكة" subtitle={selected.id} onClose={() => setSelectedId(null)}>
-          <div className={ui.reviewGrid}>
-            <SampleDocument item={selected} hospital />
-            <div>
-              <div className={ui.modalSectionTitle}>
-                <h3>بيانات المنشأة</h3>
-                <Badge status={selected.status} />
-              </div>
-              <Details
-                items={[
-                  ['المستشفى', selected.name],
-                  ['العنوان', selected.area],
-                  ['مسؤول التواصل', selected.contact],
-                  ['البريد الإلكتروني', <bdi key="email">{selected.email}</bdi>],
-                  ['الهاتف التجريبي', <bdi key="phone">{selected.phone}</bdi>],
-                  ['رقم الترخيص التجريبي', <bdi key="lic">{selected.license}</bdi>],
-                ]}
-              />
-              {selected.status === 'pending' ? (
-                <DecisionForm
-                  key={selected.id}
-                  options={[
-                    { value: 'approved', label: 'اعتماد المستشفى', confirm: 'تأكيد اعتماد الشراكة' },
-                    { value: 'rejected', label: 'رفض الطلب', confirm: 'تأكيد رفض الطلب' },
+      <p className={ui.bottomHint}>اعتماد المستشفى يفعّل حسابها المرتبط وفقًا لحالته وقواعد الخادم.</p>
+      {selectedId && (
+        <RecordDialog
+          resource="hospitals"
+          id={selectedId}
+          wide
+          title="مراجعة طلب الشراكة"
+          onClose={() => setSelectedId(null)}
+        >
+          {(selected, refreshDetails) => (
+            <div className={ui.reviewGrid}>
+              <DocumentPreview key={selected.documentUrl} item={selected} />
+              <div>
+                <div className={ui.modalSectionTitle}>
+                  <h3>بيانات المنشأة</h3>
+                  <Badge status={selected.status} />
+                </div>
+                <Details
+                  items={[
+                    ['المستشفى', selected.name],
+                    ['العنوان', selected.address || selected.area],
+                    ['مسؤول التواصل', selected.contact],
+                    ['البريد الإلكتروني', <bdi key="email">{selected.email}</bdi>],
+                    ['الهاتف', <bdi key="phone">{selected.phone}</bdi>],
+                    ['رقم الترخيص', <bdi key="lic">{selected.license}</bdi>],
                   ]}
-                  onSubmit={(action, note) => {
-                    decide('hospitals', selected.id, action, note);
-                    setSelectedId(null);
-                  }}
-                  onCancel={() => setSelectedId(null)}
-                  noteHint="دوّن نتيجة مراجعة الترخيص وبيانات المنشأة ومسؤول التواصل."
                 />
-              ) : (
-                <ReviewNote item={selected} />
-              )}
+                {selected.status === 'pending' ? (
+                  <DecisionForm
+                    key={selected.id}
+                    options={[
+                      { value: 'approved', label: 'اعتماد المستشفى', confirm: 'تأكيد اعتماد الشراكة' },
+                      { value: 'rejected', label: 'رفض الطلب', confirm: 'تأكيد رفض الطلب' },
+                    ]}
+                    onSubmit={async (action, note) => {
+                      await decide('hospitals', selected.id, action, note);
+                      list.refresh();
+                      setSelectedId(null);
+                    }}
+                    onCancel={() => setSelectedId(null)}
+                    onRefresh={() => {
+                      refreshDetails();
+                      list.refresh();
+                    }}
+                    noteHint="دوّن نتيجة مراجعة الترخيص وبيانات المنشأة ومسؤول التواصل."
+                  />
+                ) : (
+                  <ReviewNote item={selected} />
+                )}
+              </div>
             </div>
-          </div>
-        </Modal>
+          )}
+        </RecordDialog>
       )}
     </>
   );
