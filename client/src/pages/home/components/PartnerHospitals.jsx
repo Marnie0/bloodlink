@@ -45,7 +45,7 @@ export default function PartnerHospitals() {
                 {initial(hospital.name)}
               </span>
               <div>
-                <b className="text-head block text-small">{hospital.name}</b>
+                <b className="text-head text-small block">{hospital.name}</b>
                 <span className="text-ink-3 text-[0.76rem]">{hospitalPlace(hospital)}</span>
               </div>
             </li>
