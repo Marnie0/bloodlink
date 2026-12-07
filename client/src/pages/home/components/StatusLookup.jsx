@@ -2,19 +2,39 @@ import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import Ltr from '@/components/ui/Ltr';
 import Notice from '@/components/ui/Notice';
-import { lookupResults } from '../homeData';
+import { arNum } from '../homeFormat';
 
 const REF = /^BL-\d{4}-\d{6}$/;
 
-// Fake request: waits a bit like a real server, then answers from homeData
-function findRequest(ref) {
-  return new Promise((resolve) => setTimeout(() => resolve(lookupResults[ref] ?? null), 500));
+// What the lookup says for each request status
+const STATUS_TEXT = {
+  pending: { tone: 'info', label: 'قيد المراجعة', summary: () => 'يظهر للمتبرعين بعد قبول الورقة' },
+  approved: {
+    tone: 'ok',
+    label: 'نشط',
+    summary: (data) => `${arNum(data.pledgedUnits)} من ${arNum(data.units)} وحدات لها متبرعون`,
+  },
+  completed: { tone: 'info', label: 'مغلق', summary: () => 'اكتمل الطلب وأُغلق' },
+  rejected: { tone: 'info', label: 'مغلق', summary: () => 'لم تُقبل الورقة الرسمية' },
+  cancelled: { tone: 'info', label: 'مغلق', summary: () => 'أُلغي الطلب' },
+  expired: { tone: 'info', label: 'مغلق', summary: () => 'انتهت مدة الطلب' },
+};
+const UNKNOWN = { tone: 'info', label: '', summary: () => '' };
+
+// GET /api/requests/:ref/status (public, no login). null = no request with this code
+async function findRequest(ref) {
+  const response = await fetch(`/api/requests/${encodeURIComponent(ref)}/status`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const body = await response.json();
+  return body.data;
 }
 
 export default function StatusLookup() {
   const [ref, setRef] = useState('');
   const [state, setState] = useState({ status: 'idle' });
   const loading = state.status === 'loading';
+  const shown = state.status === 'found' ? (STATUS_TEXT[state.data.status] ?? UNKNOWN) : null;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -24,8 +44,12 @@ export default function StatusLookup() {
       return;
     }
     setState({ status: 'loading' });
-    const found = await findRequest(clean);
-    setState(found ? { status: 'found', ref: clean, data: found } : { status: 'notFound' });
+    try {
+      const found = await findRequest(clean);
+      setState(found ? { status: 'found', data: found } : { status: 'notFound' });
+    } catch {
+      setState({ status: 'error' });
+    }
   }
 
   return (
@@ -68,18 +92,19 @@ export default function StatusLookup() {
       </div>
 
       <div id="ref-result" aria-live="polite" className="mt-3 empty:hidden">
-        {state.status === 'found' && (
+        {shown && (
           <Notice
-            tone={state.data.active ? 'ok' : 'info'}
+            tone={shown.tone}
             small
             className=""
             title={
               <>
-                الطلب <Ltr bold>{state.ref}</Ltr> {state.data.active ? 'نشط' : 'مغلق'}
+                الطلب <Ltr bold>{state.data.referenceCode}</Ltr> {shown.label}
               </>
             }
           >
-            {state.data.hospital} · فصيلة <Ltr>{state.data.bloodType}</Ltr> · {state.data.summary}
+            {state.data.hospital?.name ?? 'مستشفى غير مسجل'} · فصيلة <Ltr>{state.data.bloodType}</Ltr> ·{' '}
+            {shown.summary(state.data)}
           </Notice>
         )}
         {state.status === 'invalid' && (
@@ -90,6 +115,11 @@ export default function StatusLookup() {
         {state.status === 'notFound' && (
           <Notice tone="warn" small className="">
             لم نجد طلباً بهذا الرقم. تأكد من الرقم في الرسالة النصية.
+          </Notice>
+        )}
+        {state.status === 'error' && (
+          <Notice tone="err" small className="">
+            تعذّر الاستعلام الآن، جرّب بعد قليل.
           </Notice>
         )}
       </div>

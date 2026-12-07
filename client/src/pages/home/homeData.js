@@ -53,20 +53,3 @@ export const requestsByType = {
   'AB-': 1,
   'AB+': 0,
 };
-
-// What the status lookup "finds". Only status, hospital, blood type and units,
-// never names or phone numbers (privacy).
-export const lookupResults = {
-  'BL-2026-004213': {
-    active: true,
-    hospital: 'مستشفى النور',
-    bloodType: 'O+',
-    summary: 'وافق متبرع واحد من ثلاثة',
-  },
-  'BL-2026-004187': {
-    active: false,
-    hospital: 'مستشفى الشفاء التخصصي',
-    bloodType: 'B+',
-    summary: 'اكتمل الطلب وأُغلق',
-  },
-};
