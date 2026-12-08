@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import {
   Check,
   FileCheck2,
   FileText,
   Info,
-  RotateCcw,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -20,7 +18,6 @@ import TableSkeleton from '@/components/ui/TableSkeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import { formatPaperDate } from './hospitalData';
-import { IS_MOCK_MODE } from './hospitalApi';
 import { useHospital } from './useHospital';
 
 const KIND_LABELS = {
@@ -28,31 +25,14 @@ const KIND_LABELS = {
   certificate: { label: 'شهادة فصيلة', badgeClass: 'bg-teal-lt text-teal-ink' },
 };
 
-function parseTimestamp(isoDate) {
-  const ts = new Date(isoDate).getTime();
-  return Number.isNaN(ts) ? Number.POSITIVE_INFINITY : ts;
-}
-
 export default function HospitalPapersPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const shouldSimulateError = IS_MOCK_MODE && searchParams.get('error') === '1';
-
-  const {
-    hospital,
-    pendingPapers,
-    loading,
-    error,
-    loadAll,
-    confirmPaper,
-    rejectPaper,
-    reloadDemoPapers,
-  } = useHospital();
+  // The server already sends them oldest first (FIFO)
+  const { hospital, staff, papers: sortedPapers, loading, error, reload, confirmPaper, rejectPaper } = useHospital();
 
   const [feedback, setFeedback] = useState(null); // { tone, title, text }
   const [rejectingId, setRejectingId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [busyIds, setBusyIds] = useState(() => new Set());
-  const [isReloadingDemo, setIsReloadingDemo] = useState(false);
 
   useEffect(() => {
     const prev = document.title;
@@ -62,25 +42,7 @@ export default function HospitalPapersPage() {
     };
   }, []);
 
-  // تفعيل محاكاة الخطأ عبر ?error=1 في وضع المحاكاة فقط
-  useEffect(() => {
-    if (!shouldSimulateError) return undefined;
-    const controller = new AbortController();
-    // تأخير خطوة حتى لا يلغي التحميل الأول في الـ Provider طلب المحاكاة
-    const timer = setTimeout(() => {
-      loadAll({ signal: controller.signal, simulateError: true });
-    }, 0);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [shouldSimulateError, loadAll]);
 
-  // ترتيب الأوراق تصاعدياً من الأقدم للأحدث حسب تاريخ الورقة (FIFO)
-  const sortedPapers = useMemo(
-    () => [...pendingPapers].sort((a, b) => parseTimestamp(a.paperDate) - parseTimestamp(b.paperDate)),
-    [pendingPapers],
-  );
 
   function markBusy(id, isBusy) {
     setBusyIds((prev) => {
@@ -102,14 +64,15 @@ export default function HospitalPapersPage() {
 
     markBusy(paper.id, true);
     try {
-      const result = await confirmPaper(paper.id);
+      await confirmPaper(paper.id);
       if (rejectingId === paper.id) closeRejectBox();
       setFeedback({
         tone: 'ok',
         title: 'تم تأكيد الورقة ومنح شارة «موثّق»',
-        text: result?.addedRequest
-          ? `تم اعتماد المرجع ${paper.id} (${paper.nameOnPaper}) وإضافته فوراً إلى طلبات الدم في لوحة التحكم.`
-          : `تم اعتماد المرجع ${paper.id} (${paper.nameOnPaper}) كصادر رسميًا من المستشفى.`,
+        text:
+          paper.kind === 'request'
+            ? `تم اعتماد المرجع ${paper.referenceNumber} (${paper.nameOnPaper}) وأصبح الطلب ظاهراً للمتبرعين.`
+            : `تم اعتماد المرجع ${paper.referenceNumber} (${paper.nameOnPaper}) كصادر رسميًا من المستشفى.`,
       });
     } catch (err) {
       if (err?.status === 409 && rejectingId === paper.id) {
@@ -139,7 +102,7 @@ export default function HospitalPapersPage() {
       setFeedback({
         tone: 'warn',
         title: 'تم تسجيل عدم صدور الورقة من المستشفى',
-        text: `تم رفض المرجع ${paper.id}${reasonText}، وسيُطلب من المستخدم رفع ورقة صحيحة.`,
+        text: `تم رفض المرجع ${paper.referenceNumber}${reasonText}، وسيُطلب من المستخدم رفع ورقة صحيحة.`,
       });
     } catch (err) {
       if (err?.status === 409) {
@@ -155,36 +118,10 @@ export default function HospitalPapersPage() {
     }
   }
 
-  // زرار إعادة المحاولة في شاشة الخطأ
-  function handleRetry() {
-    if (shouldSimulateError) {
-      setSearchParams({}, { replace: true });
-    }
-    loadAll();
-  }
-
-  // إعادة تحميل الأمثلة التجريبية بدون تكرار وبدون Refresh
-  async function handleReloadDemo() {
-    if (isReloadingDemo) return;
-    closeRejectBox();
-    setFeedback(null);
-    setIsReloadingDemo(true);
-    try {
-      await reloadDemoPapers();
-    } catch (err) {
-      setFeedback({
-        tone: 'warn',
-        title: 'تعذّر إعادة تحميل الأمثلة',
-        text: err.message || 'يرجى المحاولة مرة أخرى.',
-      });
-    } finally {
-      setIsReloadingDemo(false);
-    }
-  }
-
   return (
     <HospitalLayout
       hospital={hospital}
+      staff={staff}
       breadcrumbs={[
         { label: 'الرئيسية', to: '/' },
         { label: 'بوابة المستشفى', to: '/hospital' },
@@ -219,7 +156,7 @@ export default function HospitalPapersPage() {
         {loading && <TableSkeleton label="جارٍ تحميل الأوراق المعلقة…" />}
 
         {!loading && error && (
-          <ErrorState title="تعذّر تحميل قائمة الأوراق" onRetry={handleRetry}>
+          <ErrorState title="تعذّر تحميل قائمة الأوراق" onRetry={reload}>
             {error || 'حدث خطأ أثناء الاتصال بخادم المستشفى. تأكد من اتصالك بالشبكة ثم أعد المحاولة.'}
           </ErrorState>
         )}
@@ -229,19 +166,6 @@ export default function HospitalPapersPage() {
             icon={ShieldCheck}
             tone="teal"
             title="لا توجد أوراق بانتظار التأكيد حاليًا"
-            actions={
-              IS_MOCK_MODE ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  icon={RotateCcw}
-                  disabled={isReloadingDemo}
-                  onClick={handleReloadDemo}
-                >
-                  إعادة تحميل الأمثلة التجريبية
-                </Button>
-              ) : null
-            }
           >
             تمت مراجعة جميع الأوراق المنسوبة للمستشفى. ستظهر هنا أي طلبات دم أو شهادات فصيلة جديدة
             فور رفعها.
@@ -271,7 +195,7 @@ export default function HospitalPapersPage() {
                       الفصيلة
                     </th>
                     <th scope="col" className="px-4 py-3">
-                      تاريخ الورقة
+                      تاريخ الرفع
                     </th>
                     <th scope="col" className="px-4 py-3">
                       قرار المستشفى
@@ -291,7 +215,7 @@ export default function HospitalPapersPage() {
                       >
                         <td className="px-4 py-3.5 align-middle">
                           <span className="text-head font-mono text-[0.82rem]">
-                            <Ltr bold>{paper.id}</Ltr>
+                            <Ltr bold>{paper.referenceNumber}</Ltr>
                           </span>
                         </td>
 
@@ -302,14 +226,14 @@ export default function HospitalPapersPage() {
                             <FileText className="size-3" aria-hidden="true" />
                             {kind.label}
                           </span>
-                          {(paper.department || (paper.kind === 'request' && paper.unitsRequired)) && (
+                          {(paper.department || (paper.kind === 'request' && paper.units)) && (
                             <span className="text-ink-3 mt-0.5 block text-[0.74rem]">
                               {paper.department}
-                              {paper.department && paper.kind === 'request' && paper.unitsRequired
+                              {paper.department && paper.kind === 'request' && paper.units
                                 ? ' · '
                                 : ''}
-                              {paper.kind === 'request' && paper.unitsRequired
-                                ? `${paper.unitsRequired} أكياس`
+                              {paper.kind === 'request' && paper.units
+                                ? `${paper.units} أكياس`
                                 : ''}
                             </span>
                           )}
@@ -324,7 +248,7 @@ export default function HospitalPapersPage() {
                         </td>
 
                         <td className="text-ink-2 px-4 py-3.5 align-middle text-[0.8rem]">
-                          {formatPaperDate(paper.paperDate)}
+                          {formatPaperDate(paper.submittedAt)}
                         </td>
 
                         <td className="px-4 py-3.5 align-middle">
@@ -368,6 +292,7 @@ export default function HospitalPapersPage() {
                                   value={rejectReason}
                                   onChange={(e) => setRejectReason(e.target.value)}
                                   placeholder="مثال: الرقم المرجعي غير موجود بالسجلات"
+                                  maxLength={500}
                                   className="border-line bg-surface text-ink text-tiny mt-1 block w-full rounded-lg border px-2.5 py-1.5 font-normal"
                                 />
                               </label>
@@ -410,7 +335,7 @@ export default function HospitalPapersPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <span className="text-head font-mono text-[0.8rem]">
-                          <Ltr bold>{paper.id}</Ltr>
+                          <Ltr bold>{paper.referenceNumber}</Ltr>
                         </span>
                         <h3 className="font-head text-ink mt-0.5 text-[0.95rem] font-bold">
                           {paper.nameOnPaper}
@@ -426,10 +351,10 @@ export default function HospitalPapersPage() {
                         {kind.label}
                       </span>
                       {paper.department && <span>· {paper.department}</span>}
-                      {paper.kind === 'request' && paper.unitsRequired && (
-                        <span>· {paper.unitsRequired} أكياس</span>
+                      {paper.kind === 'request' && paper.units && (
+                        <span>· {paper.units} أكياس</span>
                       )}
-                      <span>· {formatPaperDate(paper.paperDate)}</span>
+                      <span>· {formatPaperDate(paper.submittedAt)}</span>
                     </div>
 
                     {!isRejecting ? (
@@ -470,6 +395,7 @@ export default function HospitalPapersPage() {
                           value={rejectReason}
                           onChange={(e) => setRejectReason(e.target.value)}
                           placeholder="سبب الرفض (اختياري)…"
+                          maxLength={500}
                           aria-label="سبب الرفض"
                           className="border-line bg-surface text-ink w-full rounded-lg border px-2.5 py-2 text-[0.8rem]"
                         />
