@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { submitHospitalJoinRequest } from './hospitalApi';
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB, the server's limit (Vercel refuses bigger bodies)
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -118,11 +118,14 @@ export default function HospitalJoinPage() {
   const [formData, setFormData] = useState({
     hospitalName: '',
     licenseNumber: '',
+    contactName: '',
     email: '',
+    password: '',
     phone: '',
     governorate: '',
     address: '',
     documentFile: null,
+    terms: false,
   });
 
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -133,6 +136,7 @@ export default function HospitalJoinPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatusText, setSubmitStatusText] = useState('');
   const [submitError, setSubmitError] = useState(null);
+  const [applicationId, setApplicationId] = useState('');
 
   const fileInputRef = useRef(null);
 
@@ -152,8 +156,8 @@ export default function HospitalJoinPage() {
   }, [isPreviewModalOpen]);
 
   const handleChange = useCallback((e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     setFieldErrors((prev) => (prev[name] ? { ...prev, [name]: '' } : prev));
   }, []);
 
@@ -171,7 +175,7 @@ export default function HospitalJoinPage() {
     if (file.size > MAX_FILE_SIZE) {
       setFieldErrors((prev) => ({
         ...prev,
-        documentFile: 'حجم الملف يتجاوز الحد الأقصى المسموح به (5 ميجابايت).',
+        documentFile: 'حجم الملف يتجاوز الحد الأقصى المسموح به (4 ميجابايت).',
       }));
       return;
     }
@@ -233,13 +237,21 @@ export default function HospitalJoinPage() {
       errors.licenseNumber = 'يرجى إدخال رقم ترخيص طبي صحيح.';
     }
 
+    if (formData.contactName.trim().length < 3) {
+      errors.contactName = 'يرجى إدخال اسم مسؤول بنك الدم.';
+    }
+
+    if (formData.password.length < 8) {
+      errors.password = 'كلمة المرور 8 أحرف على الأقل.';
+    }
+
     if (!EMAIL_REGEX.test(formData.email.trim())) {
       errors.email = 'يرجى إدخال بريد إلكتروني بصيغة صحيحة (مثال: info@hospital.org).';
     }
 
-    const cleanPhone = formData.phone.replace(/[\s\-+]/g, '');
-    if (!/^\d{8,15}$/.test(cleanPhone)) {
-      errors.phone = 'يرجى إدخال رقم هاتف أو خط ساخن صحيح (من 8 إلى 15 رقم).';
+    // The account's phone: an Egyptian mobile, like every account (the server checks the same)
+    if (!/^01[0125]\d{8}$/.test(formData.phone.trim())) {
+      errors.phone = 'يرجى إدخال رقم موبايل مصري صحيح (مثال: 01012345678).';
     }
 
     if (!formData.governorate) {
@@ -252,6 +264,10 @@ export default function HospitalJoinPage() {
 
     if (!formData.documentFile) {
       errors.documentFile = 'يرجى إرفاق الخطاب الرسمي للتفويض أو صورة الترخيص.';
+    }
+
+    if (!formData.terms) {
+      errors.terms = 'يجب الموافقة على شروط الاستخدام.';
     }
 
     setFieldErrors(errors);
@@ -280,16 +296,19 @@ export default function HospitalJoinPage() {
       const dataToSubmit = new FormData();
       dataToSubmit.append('hospitalName', formData.hospitalName.trim());
       dataToSubmit.append('licenseNumber', formData.licenseNumber.trim());
+      dataToSubmit.append('contactName', formData.contactName.trim());
+      dataToSubmit.append('password', formData.password);
       dataToSubmit.append('email', formData.email.trim());
       dataToSubmit.append('phone', formData.phone.trim());
       dataToSubmit.append('governorate', formData.governorate);
       dataToSubmit.append('address', formData.address.trim());
+      dataToSubmit.append('terms', 'true');
       dataToSubmit.append('document', formData.documentFile);
 
-      await submitHospitalJoinRequest(dataToSubmit);
+      const application = await submitHospitalJoinRequest(dataToSubmit);
+      setApplicationId(application.id);
       setIsSubmitted(true);
     } catch (err) {
-      if (err.errors) setFieldErrors((prev) => ({ ...prev, ...err.errors }));
       setSubmitError(err.message || 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.');
     } finally {
       setIsSubmitting(false);
@@ -313,11 +332,15 @@ export default function HospitalJoinPage() {
           <h2 className="text-2xl font-bold text-head mb-2">تم استلام طلب الانضمام بنجاح</h2>
           <p className="text-ink-2 mb-10 max-w-xl mx-auto">
             جاري مراجعة الأوراق الرسمية الخاصة بـ{' '}
-            <span className="font-semibold text-head">{formData.hospitalName}</span>. سيصلك الرد على البريد{' '}
+            <span className="font-semibold text-head">{formData.hospitalName}</span> (رقم الطلب{' '}
+            <span className="font-semibold text-head" dir="ltr">
+              {applicationId}
+            </span>
+            ). بعد موافقة الإدارة تستطيع تسجيل الدخول بالبريد{' '}
             <span className="text-crimson-ink font-medium" dir="ltr">
               {formData.email}
-            </span>
-            .
+            </span>{' '}
+            وكلمة المرور التي اخترتها.
           </p>
 
           {/* Stepper */}
@@ -355,7 +378,7 @@ export default function HospitalJoinPage() {
                 رقم الترخيص: <span className="text-head font-medium">{formData.licenseNumber}</span>
               </p>
               <p className="text-ink-2">
-                رقم الطوارئ:{' '}
+                رقم الموبايل:{' '}
                 <span className="text-head font-medium" dir="ltr">
                   {formData.phone}
                 </span>
@@ -461,7 +484,7 @@ export default function HospitalJoinPage() {
 
             <div>
               <label className="block text-sm font-medium text-ink mb-2">
-                البريد الإلكتروني الرسمي
+                البريد الإلكتروني الرسمي (للدخول)
               </label>
               <input
                 type="email"
@@ -483,7 +506,7 @@ export default function HospitalJoinPage() {
 
             <div>
               <label className="block text-sm font-medium text-ink mb-2">
-                رقم الهاتف للطوارئ
+                رقم موبايل مسؤول بنك الدم
               </label>
               <input
                 type="tel"
@@ -549,6 +572,55 @@ export default function HospitalJoinPage() {
               />
               {fieldErrors.address && (
                 <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.address}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="contactName" className="block text-sm font-medium text-ink mb-2">
+                اسم مسؤول بنك الدم
+              </label>
+              <input
+                id="contactName"
+                type="text"
+                name="contactName"
+                autoComplete="name"
+                value={formData.contactName}
+                onChange={handleChange}
+                className={`${inputBaseClass} ${
+                  fieldErrors.contactName
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
+                }`}
+                placeholder="مثال: د. هشام رمزي"
+              />
+              {fieldErrors.contactName && (
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.contactName}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-ink mb-2">
+                كلمة مرور بوابة المستشفى
+              </label>
+              <input
+                id="password"
+                type="password"
+                name="password"
+                dir="ltr"
+                autoComplete="new-password"
+                value={formData.password}
+                onChange={handleChange}
+                className={`${inputBaseClass} text-right ${
+                  fieldErrors.password
+                    ? 'border-crimson'
+                    : 'border-line focus:border-crimson'
+                }`}
+                placeholder="8 أحرف على الأقل"
+              />
+              {fieldErrors.password ? (
+                <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.password}</p>
+              ) : (
+                <p className="mt-1.5 text-xs text-ink-3">تدخل بها مع البريد الرسمي بعد موافقة الإدارة.</p>
               )}
             </div>
           </div>
@@ -663,6 +735,28 @@ export default function HospitalJoinPage() {
 
             {fieldErrors.documentFile && (
               <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.documentFile}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="flex items-start gap-2.5 text-sm text-ink">
+              <input
+                type="checkbox"
+                name="terms"
+                checked={formData.terms}
+                onChange={handleChange}
+                className="mt-0.5 size-4 shrink-0 accent-[var(--color-crimson)]"
+              />
+              <span>
+                أوافق على{' '}
+                <Link to="/terms" className="text-crimson-ink font-semibold underline">
+                  شروط الاستخدام
+                </Link>
+                ، وأن رابط الحياة منصة للربط فقط والقرار الطبي للمستشفى.
+              </span>
+            </label>
+            {fieldErrors.terms && (
+              <p className="mt-1.5 text-xs text-crimson-ink">{fieldErrors.terms}</p>
             )}
           </div>
 

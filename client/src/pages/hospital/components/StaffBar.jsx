@@ -1,10 +1,9 @@
 import { Building2, ShieldCheck, UserCheck } from 'lucide-react';
 import Ltr from '@/components/ui/Ltr';
-import { HOSPITAL_INFO } from '../hospitalData';
-import { IS_MOCK_MODE } from '../hospitalApi';
 
-export default function StaffBar({ hospital }) {
-  const activeHospital = hospital ?? (IS_MOCK_MODE ? HOSPITAL_INFO : null);
+// The portal only opens for approved partners (the server checks), so the badge is always true here
+export default function StaffBar({ hospital, staff }) {
+  const activeHospital = hospital;
 
   if (!activeHospital) {
     return (
@@ -20,8 +19,8 @@ export default function StaffBar({ hospital }) {
     );
   }
 
-  const staffName = activeHospital.staff?.name;
-  const staffRole = activeHospital.staff?.role;
+  const staffName = staff?.name;
+  const staffRole = 'مسؤول بوابة المستشفى';
 
   return (
     <div className="border-line bg-surface hc:border-b-2 border-b text-[0.8rem]">
@@ -37,12 +36,10 @@ export default function StaffBar({ hospital }) {
               <Ltr bold>{activeHospital.id}</Ltr>
             </span>
           )}
-          {activeHospital.active && (
-            <span className="bg-ok-lt text-ok inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.72rem] font-semibold">
-              <ShieldCheck className="size-3.5" aria-hidden="true" />
-              مستشفى شريك مفعّل
-            </span>
-          )}
+          <span className="bg-ok-lt text-ok inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.72rem] font-semibold">
+            <ShieldCheck className="size-3.5" aria-hidden="true" />
+            مستشفى شريك مفعّل
+          </span>
         </div>
 
         {/* بيانات الموظف المناوب */}
