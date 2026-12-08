@@ -1,12 +1,14 @@
 import TrustBadge from './TrustBadge';
 
-export default function ProgressSummary({ pledged, needed, wave, trust }) {
+export default function ProgressSummary({ pledged, needed, wave, trust, closed = false }) {
   const filled = pledged >= needed;
   const percent = Math.min(100, (pledged / needed) * 100);
   const sent = `أرسلنا الطلب إلى ${wave.notified} متبرعًا ضمن ${wave.radiusKm} كم.`;
 
   let note;
-  if (filled) {
+  if (closed) {
+    note = 'اكتمل الطلب وأُغلق. شكرًا لكل من ساعد.';
+  } else if (filled) {
     note = 'لن نرسل الطلب لمتبرعين آخرين. يمكنك إغلاقه بعد التبرع.';
   } else if (pledged === 0) {
     note = `${sent} سيظهر هنا كل من يوافق، مباشرة.`;

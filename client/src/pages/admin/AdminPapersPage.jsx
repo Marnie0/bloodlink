@@ -1,5 +1,4 @@
 import { adminClasses as ui } from './adminClasses';
-import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { useAdmin } from './AdminContext';
@@ -9,28 +8,23 @@ import {
   DecisionForm,
   Details,
   Filters,
-  Modal,
   Panel,
   ReviewButton,
   ReviewNote,
-  SampleDocument,
+  DocumentPreview,
+  QueryState,
+  RecordDialog,
 } from './AdminUI';
-import { formatDate, formatNumber, matchesSearch } from './adminData';
+import { formatDate, formatNumber } from './adminData';
+import { useAdminList } from './useAdminQuery';
 
 export default function AdminPapersPage() {
-  const { data, decide } = useAdmin();
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('pending');
-  const [type, setType] = useState('all');
-  const [page, setPage] = useState(1);
+  const { overview, decide } = useAdmin();
+  const list = useAdminList('papers');
+  const { query, status, type, page, setQuery, setStatus, setType, setPage } = list;
   const [params, setParams] = useSearchParams();
-  const selected = data.papers.find((item) => item.id === params.get('review'));
-  const rows = data.papers.filter(
-    (item) =>
-      (status === 'all' || item.status === status) &&
-      (type === 'all' || item.type === type) &&
-      matchesSearch(item, query),
-  );
+  const selectedId = params.get('review');
+  const rows = list.data?.items || [];
   const close = () => setParams({}, { replace: true });
   const columns = [
     {
@@ -38,7 +32,7 @@ export default function AdminPapersPage() {
       render: (item) => (
         <>
           <b>{item.name}</b>
-          <span className={ui.ref}>{item.id}</span>
+          <span className={ui.ref}>{item.reference}</span>
         </>
       ),
     },
@@ -84,7 +78,7 @@ export default function AdminPapersPage() {
         title="قائمة الأوراق"
         aside={
           <Badge tone="neutral">
-            {formatNumber(data.papers.filter((item) => item.status === 'pending').length)} بانتظار المراجعة
+            {formatNumber(overview.data?.needsAttention.pendingPapers)} بانتظار المراجعة
           </Badge>
         }
       >
@@ -117,64 +111,73 @@ export default function AdminPapersPage() {
               }}
             >
               <option value="all">كل المستندات</option>
-              <option value="طلب دم">طلبات الدم</option>
-              <option value="شهادة فصيلة">شهادات الفصيلة</option>
+              <option value="blood_request">طلبات الدم</option>
+              <option value="blood_certificate">شهادات الفصيلة</option>
             </select>
           </label>
         </Filters>
-        <DataTable
-          rows={rows}
-          columns={columns}
-          caption="الأوراق التي تحتاج إلى مراجعة يدوية وسجل القرارات"
-          page={page}
-          onPage={setPage}
-          onRowClick={(item) => setParams({ review: item.id })}
-        />
+        <QueryState query={list}>
+          <DataTable
+            rows={rows}
+            pagination={list.data?.pagination}
+            columns={columns}
+            caption="الأوراق التي تحتاج إلى مراجعة يدوية وسجل القرارات"
+            page={page}
+            onPage={setPage}
+            onRowClick={(item) => setParams({ review: item.id })}
+          />
+        </QueryState>
       </Panel>
-      <p className={ui.bottomHint}>
-        المستندات مخصّصة للمراجعة الإدارية؛ بيانات هذه الواجهة ونماذج الأوراق تجريبية بالكامل.
-      </p>
-      {selected && (
-        <Modal wide title="مراجعة الورقة" subtitle={selected.id} onClose={close}>
-          <div className={ui.reviewGrid}>
-            <SampleDocument item={selected} />
-            <div>
-              <div className={ui.modalSectionTitle}>
-                <h3>بيانات الطلب</h3>
-                <Badge status={selected.status} />
-              </div>
-              <Details
-                items={[
-                  ['صاحب الورقة', selected.name],
-                  ['نوع المستند', selected.type],
-                  ['المستشفى', selected.hospital],
-                  ['تاريخ الإرسال', formatDate(selected.date)],
-                ]}
-              />
-              <div className={`${ui.inlineNotice} ${ui.noticeWarn}`}>
-                <Info size={18} />
-                <p>{selected.issue}</p>
-              </div>
-              {selected.status === 'pending' ? (
-                <DecisionForm
-                  key={selected.id}
-                  options={[
-                    { value: 'approved', label: 'قبول الورقة', confirm: 'قبول — ورقة تبدو سليمة' },
-                    { value: 'rejected', label: 'رفض وطلب صورة أوضح', confirm: 'تأكيد رفض الورقة' },
+      <p className={ui.bottomHint}>المستندات مخصّصة للمراجعة الإدارية؛ قبول الورقة لا يُعد تحققًا طبيًا.</p>
+      {selectedId && (
+        <RecordDialog resource="papers" id={selectedId} wide title="مراجعة الورقة" onClose={close}>
+          {(selected, refreshDetails) => (
+            <div className={ui.reviewGrid}>
+              <DocumentPreview key={selected.documentUrl} item={selected} />
+              <div>
+                <div className={ui.modalSectionTitle}>
+                  <h3>بيانات الطلب</h3>
+                  <Badge status={selected.status} />
+                </div>
+                <Details
+                  items={[
+                    ['صاحب الورقة', selected.name],
+                    ['نوع المستند', selected.type],
+                    ['المستشفى', selected.hospital],
+                    ['تاريخ الإرسال', formatDate(selected.date)],
                   ]}
-                  onSubmit={(action, note) => {
-                    decide('papers', selected.id, action, note);
-                    close();
-                  }}
-                  onCancel={close}
-                  noteHint="عند الرفض، وضّح البيانات المطلوب استكمالها أو إعادة تصويرها."
                 />
-              ) : (
-                <ReviewNote item={selected} />
-              )}
+                <div className={`${ui.inlineNotice} ${ui.noticeWarn}`}>
+                  <Info size={18} />
+                  <p>{selected.issue}</p>
+                </div>
+                {selected.status === 'pending' ? (
+                  <DecisionForm
+                    key={selected.id}
+                    options={[
+                      { value: 'approved', label: 'قبول الورقة', confirm: 'قبول — ورقة تبدو سليمة' },
+                      { value: 'rejected', label: 'رفض وطلب صورة أوضح', confirm: 'تأكيد رفض الورقة' },
+                    ]}
+                    onSubmit={async (action, note) => {
+                      await decide('papers', selected.id, action, note);
+                      list.refresh();
+                      close();
+                    }}
+                    onCancel={close}
+                    onRefresh={() => {
+                      refreshDetails();
+                      list.refresh();
+                      overview.refresh();
+                    }}
+                    noteHint="عند الرفض، وضّح البيانات المطلوب استكمالها أو إعادة تصويرها."
+                  />
+                ) : (
+                  <ReviewNote item={selected} />
+                )}
+              </div>
             </div>
-          </div>
-        </Modal>
+          )}
+        </RecordDialog>
       )}
     </>
   );

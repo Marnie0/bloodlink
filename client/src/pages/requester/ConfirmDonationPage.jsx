@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Clock } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { Clock, SearchX } from 'lucide-react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import PageHeader from '@/components/ui/PageHeader';
 import Notice from '@/components/ui/Notice';
@@ -10,6 +11,7 @@ import SelfConfirmList from './components/SelfConfirmList';
 import ShareCard from './components/ShareCard';
 import TableSkeleton from '@/components/ui/TableSkeleton';
 import HeaderChip from '@/components/ui/HeaderChip';
+import { buttonClass } from './requesterStyles';
 
 /* ───────── data (replace with GET /api/requests/:id/pledges and /share) ───────── */
 const requests = [
@@ -56,10 +58,51 @@ const views = [
 ];
 /* ─────────────────────────────────────────────────────────────────────────────── */
 
-const request = requests[0];
 const wrap = 'mx-auto w-full max-w-[1240px] px-4 md:px-6';
 
-export default function ConfirmDonationPage({
+// الرابط فيه رقم الطلب: /requests/BL-2026-004205/confirm
+export default function ConfirmDonationPage(props) {
+  const { id } = useParams();
+  const request = requests.find((item) => item.ref === id);
+  if (!request) return <NoSelfConfirm id={id} />;
+  return <ConfirmDonationView key={id} request={request} {...props} />;
+}
+
+// رقم غلط، أو طلب في مستشفى شريك (بيتأكد بمسح QR مش من هنا)
+function NoSelfConfirm({ id }) {
+  return (
+    <div className={wrap}>
+      <Breadcrumb
+        items={[
+          { label: 'الرئيسية', to: '/' },
+          { label: 'طلباتي', to: '/requests' },
+          { label: 'تأكيد التبرع' },
+        ]}
+      />
+      <div className="rounded-card border-line bg-surface shadow-card mt-2.5 border">
+        <EmptyState
+          icon={SearchX}
+          title="لا يوجد تأكيد ذاتي لهذا الطلب"
+          actions={
+            <>
+              <Link to={`/requests/${id}`} className={buttonClass('navy')}>
+                صفحة الطلب
+              </Link>
+              <Link to="/requests" className={buttonClass('line')}>
+                طلباتي
+              </Link>
+            </>
+          }
+        >
+          إما أن الرابط غير صحيح، أو أن الطلب في مستشفى شريك، وهناك يتأكد التبرع بمسح رمز QR داخل المستشفى.
+        </EmptyState>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmDonationView({
+  request,
   initialView = 'default', // 'default' | 'loading' | 'done' | 'expired' | 'error'
   onSave = () => new Promise((resolve) => setTimeout(resolve, 800)), // POST /api/pledges/:id/self-confirm
   showStateSwitcher = false, // dev only: turn it on to preview every state
@@ -76,10 +119,10 @@ export default function ConfirmDonationPage({
   const crumbs = [
     { label: 'الرئيسية', to: '/' },
     { label: 'طلباتي', to: '/requests' },
-    { label: `الطلب ${request.ref}`, to: `/requests/${request.id}` },
+    { label: `الطلب ${request.ref}`, to: `/requests/${request.ref}` },
     { label: 'تأكيد التبرع' },
   ];
-  const backHref = `/requests/${request.id}`;
+  const backHref = `/requests/${request.ref}`;
 
   const handleChange = (id, value) => {
     setValues((v) => ({ ...v, [id]: value }));
@@ -137,7 +180,7 @@ export default function ConfirmDonationPage({
         />
       </div>
 
-      <main className={`${wrap} pt-5 pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-10`}>
+      <div className={`${wrap} pt-5 pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-10`}>
         {showStateSwitcher && (
           <div role="group" aria-label="معاينة الحالات" className="mb-4 flex flex-wrap gap-1.5">
             {views.map((v) => (
@@ -228,7 +271,9 @@ export default function ConfirmDonationPage({
 
             {view === 'error' && (
               <section className="rounded-card border-line bg-surface shadow-card hc:border-2 border">
-                <ErrorState onRetry={retry} />
+                <ErrorState title="تعذّر تحميل المتبرعين" onRetry={retry}>
+                  حدثت مشكلة في الاتصال. لم يضِع شيء، حاول مرة أخرى.
+                </ErrorState>
               </section>
             )}
           </div>
@@ -241,7 +286,7 @@ export default function ConfirmDonationPage({
             </Notice>
           </aside>
         </div>
-      </main>
+      </div>
     </>
   );
 }

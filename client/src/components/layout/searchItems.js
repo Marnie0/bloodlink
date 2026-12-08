@@ -1,9 +1,10 @@
-import { partnerHospitals } from '@/lib/partnerHospitals';
+import { hospitalPlace } from '@/lib/partnerHospitals';
 
 // What the header search can find. `words` are extra words people may type for the same thing.
 const SERVICES = [
   { title: 'تقديم طلب دم', to: '/requests/new', words: 'طلب دم مريض محتاج' },
   { title: 'الطلبات القريبة', to: '/donor/requests', words: 'تبرع متبرع طلبات عاجلة قريب' },
+  { title: 'طلباتي', to: '/requests', words: 'طلباتي متابعة طلب تأكيد تبرع' },
   { title: 'الاستعلام عن طلب', to: '/#ref', words: 'استعلام رقم مرجعي حالة طلب' },
   { title: 'إنشاء حساب', to: '/signup', words: 'تسجيل متبرع حساب جديد' },
   { title: 'تسجيل الدخول', to: '/login', words: 'دخول' },
@@ -14,14 +15,14 @@ const SERVICES = [
   { title: 'شروط الاستخدام', to: '/terms', words: 'شروط أحكام قواعد' },
 ].map((item) => ({ ...item, type: 'خدمة' }));
 
-const HOSPITALS = partnerHospitals.map((hospital) => ({
+// Partner hospitals come from the API, so they're passed in. The governorate and area are
+// extra words: typing "القاهرة" finds the hospitals there.
+const hospitalItem = (hospital) => ({
   title: hospital.name,
   to: '/#partners',
-  words: hospital.place,
+  words: hospitalPlace(hospital),
   type: 'مستشفى شريك',
-}));
-
-export const SEARCH_ITEMS = [...SERVICES, ...HOSPITALS];
+});
 
 // Makes Arabic spelling differences not matter: أ/إ/آ → ا, ة → ه, ى → ي, no tashkeel or tatweel
 export function normalize(text) {
@@ -38,11 +39,13 @@ export function normalize(text) {
 const stripAl = (word) => (word.length > 3 && word.startsWith('ال') ? word.slice(2) : word);
 
 // Every typed word must appear somewhere in the item's title or extra words
-export function searchItems(query, limit = 6) {
+export function searchItems(query, hospitals = [], limit = 6) {
   const words = normalize(query).split(/\s+/).filter(Boolean).map(stripAl);
   if (words.length === 0) return [];
-  return SEARCH_ITEMS.filter((item) => {
-    const text = normalize(`${item.title} ${item.words}`);
-    return words.every((word) => text.includes(word));
-  }).slice(0, limit);
+  return [...SERVICES, ...hospitals.map(hospitalItem)]
+    .filter((item) => {
+      const text = normalize(`${item.title} ${item.words}`);
+      return words.every((word) => text.includes(word));
+    })
+    .slice(0, limit);
 }

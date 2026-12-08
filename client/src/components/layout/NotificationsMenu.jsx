@@ -1,30 +1,75 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useDismiss } from '@/lib/useDismiss';
-import { notificationsData } from './notificationsData';
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  timeAgo,
+} from './notificationsApi';
+
+const POLL_MS = 30000;
 
 export default function NotificationsMenu() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(notificationsData);
+  const [data, setData] = useState({ notifications: [], unread: 0 });
   const wrapperRef = useRef(null);
   const buttonRef = useRef(null);
 
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, wrapperRef, buttonRef);
 
-  const unread = user ? items.filter((item) => !item.read).length : 0;
+  // Load now, then every 30 seconds while the tab is visible, and right away when the user comes back to the tab.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    const load = () => {
+      if (document.hidden) return;
+      getNotifications()
+        .then((result) => {
+          if (!cancelled) setData(result);
+        })
+        .catch(() => {}); // keep the last list; the next check will try again
+    };
+
+    load();
+    const timer = setInterval(load, POLL_MS);
+    document.addEventListener('visibilitychange', load);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, [user]);
+
+  // Logged out: show nothing, even if an old list is still in state
+  const items = user ? data.notifications : [];
+  const unread = user ? data.unread : 0;
   const label = unread ? `الإشعارات (${unread.toLocaleString('ar-EG')} جديد)` : 'الإشعارات';
 
-  function markRead(id) {
-    setItems((old) => old.map((item) => (item.id === id ? { ...item, read: true } : item)));
+  // Update the screen first, then tell the server. If the request fails, the next check corrects it.
+  function markRead(item) {
+    if (!item.read) {
+      setData((old) => ({
+        notifications: old.notifications.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
+        unread: Math.max(0, old.unread - 1),
+      }));
+      markNotificationRead(item.id).catch(() => {});
+    }
     setOpen(false);
   }
 
   function markAllRead() {
-    setItems((old) => old.map((item) => ({ ...item, read: true })));
+    setData((old) => ({
+      notifications: old.notifications.map((n) => ({ ...n, read: true })),
+      unread: 0,
+    }));
+    markAllNotificationsRead().catch(() => {});
   }
 
   return (
@@ -35,7 +80,7 @@ export default function NotificationsMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-label={label}
         aria-expanded={open}
-        aria-controls="notifications-menu"
+        aria-controls={open ? 'notifications-menu' : undefined}
         className="border-line hover:border-ink-3 relative grid size-11 shrink-0 place-items-center rounded-full border"
       >
         <Bell aria-hidden="true" />
@@ -65,13 +110,17 @@ export default function NotificationsMenu() {
             )}
           </div>
 
-          {user ? (
+          {user && items.length === 0 && (
+            <p className="text-small text-ink-2 px-4 py-4">لا توجد إشعارات بعد.</p>
+          )}
+
+          {user && items.length > 0 && (
             <ul className="max-h-80 overflow-y-auto p-1.5">
               {items.map((item) => (
                 <li key={item.id}>
                   <Link
-                    to={item.to}
-                    onClick={() => markRead(item.id)}
+                    to={item.link || '#'}
+                    onClick={() => markRead(item)}
                     className={`hover:bg-surface-2 flex gap-2.5 rounded-[10px] px-3 py-2.5 ${
                       item.read ? '' : 'bg-info-lt/60'
                     }`}
@@ -85,13 +134,15 @@ export default function NotificationsMenu() {
                         {!item.read && <span className="sr-only">جديد: </span>}
                         {item.text}
                       </span>
-                      <span className="text-tiny text-ink-3">{item.time}</span>
+                      <span className="text-tiny text-ink-3">{timeAgo(item.createdAt)}</span>
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
-          ) : (
+          )}
+
+          {!user && (
             <div className="text-small text-ink-2 px-4 py-4">
               سجّل الدخول لتصلك إشعارات الطلبات التي تناسب فصيلتك.
               <Link

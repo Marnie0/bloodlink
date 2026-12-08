@@ -1,8 +1,7 @@
 import { Droplet, Heart } from 'lucide-react';
 
 // Choices for the signup form.
-// Roles, phone, blood type and location follow the DevKit design, but the instructor's API only
-// stores name, email and password, so they are collected and validated here, not sent yet.
+// Everything except location is sent to our backend (location isn't saved on the server yet).
 
 export const ROLES = [
   { value: 'donor', label: 'متبرع', hint: 'تصلني طلبات تناسب فصيلتي', Icon: Heart },

@@ -1,12 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import clsx from 'clsx';
-import { House, Heart, Droplet, Calendar, Hospital } from 'lucide-react';
+import { House, Heart, Droplet, Calendar, ClipboardList } from 'lucide-react';
 const links = [
   { to: '/', label: 'الرئيسية', end: true, icon: House },
   { to: '/donor/requests', label: 'الطلبات', end: true, icon: Heart },
   { to: '/requests/new', label: 'طلب دم', icon: Droplet },
-  { to: '/donor/history', label: 'موعدي', icon: Calendar },
-  { to: '/hospital', label: 'المستشفى', icon: Hospital },
+  { to: '/donor/history', label: 'تبرعاتي', icon: Calendar },
+  { to: '/requests', label: 'طلباتي', end: true, icon: ClipboardList },
 ];
 
 export default function BottomTabBar() {

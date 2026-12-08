@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useDismiss } from '@/lib/useDismiss';
+import { usePartnerHospitals } from '@/lib/partnerHospitals';
 import { searchItems } from './searchItems';
 
 // Search box in the header. Results show under it while typing;
@@ -9,11 +10,14 @@ import { searchItems } from './searchItems';
 export default function HeaderSearch() {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  // Hospitals load the first time the box is opened, not on every page load
+  const [used, setUsed] = useState(false);
+  const { hospitals } = usePartnerHospitals(used);
   const wrapperRef = useRef(null);
   const inputRef = useRef(null);
   const navigate = useNavigate();
 
-  const results = searchItems(query);
+  const results = searchItems(query, hospitals);
   const showResults = open && query.trim() !== '';
 
   const close = useCallback(() => setOpen(false), []);
@@ -49,11 +53,15 @@ export default function HeaderSearch() {
           onChange={(e) => {
             setQuery(e.target.value);
             setOpen(true);
+            setUsed(true);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+            setOpen(true);
+            setUsed(true);
+          }}
           placeholder="ابحث عن خدمة أو مستشفى"
           aria-label="ابحث عن خدمة أو مستشفى"
-          aria-controls="search-results"
+          aria-controls={showResults ? 'search-results' : undefined}
           aria-expanded={showResults}
           autoComplete="off"
           className="w-64 bg-transparent py-2 outline-none"

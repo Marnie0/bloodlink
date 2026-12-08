@@ -6,6 +6,7 @@ const links = [
   { to: '/', label: 'الرئيسية', end: true },
   { to: '/donor/requests', label: 'الطلبات القريبة', end: true },
   { to: '/donor/history', label: 'تبرعاتي' },
+  { to: '/requests', label: 'طلباتي', end: true },
   { to: '/hospital', label: 'بوابة المستشفى الشريك' },
   { to: '/terms', label: 'شروط الاستخدام' },
 ];

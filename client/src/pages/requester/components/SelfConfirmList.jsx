@@ -27,7 +27,7 @@ export default function SelfConfirmList({
   // empty state
   if (!pledges.length) {
     return (
-      <Panel id="pledges-title" title="المتبرعون الذين وافقوا" aside={aside}>
+      <Panel id="pledges-title" title="المتبرعون الذين وافقوا" meta={aside}>
         <EmptyState
           icon={Users}
           title="لم يوافق أحد بعد"
@@ -44,7 +44,7 @@ export default function SelfConfirmList({
   }
 
   return (
-    <Panel id="pledges-title" title="المتبرعون الذين وافقوا" aside={aside}>
+    <Panel id="pledges-title" title="المتبرعون الذين وافقوا" meta={aside}>
       <form
         noValidate
         onSubmit={(e) => {

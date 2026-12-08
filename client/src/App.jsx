@@ -15,6 +15,7 @@ import RequestDetailsPage from '@/pages/donor/RequestDetailsPage';
 import CertificatePage from '@/pages/donor/CertificatePage';
 import DonationHistoryPage from '@/pages/donor/DonationHistoryPage';
 import NewRequestPage from '@/pages/requester/NewRequestPage';
+import MyRequestsPage from '@/pages/requester/MyRequestsPage';
 import RequestProgressPage from '@/pages/requester/RequestProgressPage';
 import ConfirmDonationPage from '@/pages/requester/ConfirmDonationPage';
 import { HospitalProvider } from '@/pages/hospital/HospitalContext';
@@ -38,11 +39,8 @@ function HospitalPortalLayout() {
 export default function App() {
   const { pathname } = useLocation();
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
-  const isHospitalJoin =
-    pathname === '/hospital/join' || pathname.startsWith('/hospital/join/');
-  const isHospitalPortal =
-    (pathname === '/hospital' || pathname.startsWith('/hospital/')) &&
-    !isHospitalJoin;
+  const isHospitalJoin = pathname === '/hospital/join' || pathname.startsWith('/hospital/join/');
+  const isHospitalPortal = (pathname === '/hospital' || pathname.startsWith('/hospital/')) && !isHospitalJoin;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -66,22 +64,27 @@ export default function App() {
             </Route>
 
             <Route path="requests">
+              <Route index element={<MyRequestsPage />} />
               <Route path="new/:step?" element={<NewRequestPage />} />
               <Route path=":id" element={<RequestProgressPage />} />
               <Route path=":id/confirm" element={<ConfirmDonationPage />} />
             </Route>
 
-            <Route path="hospital" element={<HospitalPortalLayout />}>
-              <Route index element={<HospitalDashboardPage />} />
-              <Route path="papers" element={<HospitalPapersPage />} />
+            <Route element={<ProtectedRoute role="hospital" />}>
+              <Route path="hospital" element={<HospitalPortalLayout />}>
+                <Route index element={<HospitalDashboardPage />} />
+                <Route path="papers" element={<HospitalPapersPage />} />
+              </Route>
             </Route>
 
-            <Route path="admin" element={<AdminLayout />}>
-              <Route index element={<AdminDashboardPage />} />
-              <Route path="papers" element={<AdminPapersPage />} />
-              <Route path="reports" element={<AdminReportsPage />} />
-              <Route path="hospitals" element={<AdminHospitalsPage />} />
-              <Route path="*" element={<NotFoundPage />} />
+            <Route element={<ProtectedRoute role="admin" />}>
+              <Route path="admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="papers" element={<AdminPapersPage />} />
+                <Route path="reports" element={<AdminReportsPage />} />
+                <Route path="hospitals" element={<AdminHospitalsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
             </Route>
           </Route>
 

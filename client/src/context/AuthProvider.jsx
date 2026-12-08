@@ -1,78 +1,57 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AuthContext } from '@/context/AuthContext';
-import { isTokenValid, loginRequest, signupRequest } from '@/pages/auth/auth';
+import { loginRequest, logoutRequest, meRequest, signupRequest } from '@/pages/auth/auth';
 
-const USER_KEY = 'bl-user';
-const TOKEN_KEY = 'bl-token';
-
-// "Remember me" saves to localStorage (stays after closing the browser),
-// otherwise sessionStorage (gone when the tab closes). Read whichever has it.
-function readSaved(key) {
-  return localStorage.getItem(key) ?? sessionStorage.getItem(key);
-}
-
-function clearSaved() {
-  for (const storage of [localStorage, sessionStorage]) {
-    storage.removeItem(USER_KEY);
-    storage.removeItem(TOKEN_KEY);
-  }
-}
-
+// The login lives in an httpOnly cookie that only the server can read, so nothing is saved here.
+// loading = true until we've asked the server who is logged in (once, when the app opens).
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const saved = readSaved(USER_KEY);
-    return saved ? JSON.parse(saved) : null;
-  });
-  const [token, setToken] = useState(() => readSaved(TOKEN_KEY));
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  // Once, when the app opens: if a token was saved, ask the server if it still works.
-  // If it expired, log out, so ProtectedRoute sends the user to /login.
   useEffect(() => {
-    const savedToken = readSaved(TOKEN_KEY);
-    if (!savedToken) return;
-
     let cancelled = false;
-    isTokenValid(savedToken)
-      .then((valid) => {
-        if (!valid && !cancelled) {
-          clearSaved();
-          setUser(null);
-          setToken(null);
-        }
+
+    meRequest()
+      .then((me) => {
+        if (!cancelled) setUser(me);
       })
-      .catch(() => {}); // offline or server down: keep the user, don't log them out
+      .catch(() => {}) // offline or server down: treat as a visitor for now
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Register returns no token (the instructor's API), so the user is saved without one.
-  async function register({ name, email, password }) {
-    const newUser = await signupRequest({ name, email, password });
-    clearSaved();
-    localStorage.setItem(USER_KEY, JSON.stringify(newUser));
-    setUser(newUser);
-    setToken(null);
-    return newUser;
-  }
+  const invalidateSession = useCallback(() => setUser(null), []);
 
-  async function login({ identifier, password, remember }) {
-    const { user: loggedIn, token: newToken } = await loginRequest({ identifier, password });
-    clearSaved();
-    const storage = remember ? localStorage : sessionStorage;
-    storage.setItem(USER_KEY, JSON.stringify(loggedIn));
-    if (newToken) storage.setItem(TOKEN_KEY, newToken);
+  // Register doesn't set the cookie, so log in right after with the same email and password.
+  async function register(values) {
+    await signupRequest(values);
+    const loggedIn = await loginRequest({ email: values.email, password: values.password });
     setUser(loggedIn);
-    setToken(newToken);
     return loggedIn;
   }
 
-  function logout() {
-    clearSaved();
-    setUser(null);
-    setToken(null);
+  async function login({ email, password }) {
+    const loggedIn = await loginRequest({ email, password });
+    setUser(loggedIn);
+    return loggedIn;
   }
 
-  return <AuthContext value={{ user, token, login, logout, register }}>{children}</AuthContext>;
+  async function logout() {
+    try {
+      await logoutRequest();
+    } finally {
+      setUser(null);
+    }
+  }
+
+  return (
+    <AuthContext value={{ user, loading, login, logout, register, invalidateSession }}>
+      {children}
+    </AuthContext>
+  );
 }
