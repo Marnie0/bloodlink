@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { ChevronLeft, Heart } from 'lucide-react';
 import LiveDot from '@/components/ui/LiveDot';
 import { TRUST_LABELS } from '@/pages/donor/donorConstants';
@@ -72,6 +73,8 @@ function UrgentSkeleton() {
 }
 
 function NoUrgent() {
+  const { user } = useAuth();
+  const isDonor = Boolean(user?.roles.includes('donor'));
   return (
     <div className="relative py-8 text-center">
       <Heart className="mx-auto mb-3 size-10" aria-hidden="true" />
@@ -79,11 +82,22 @@ function NoUrgent() {
         لا توجد طلبات عاجلة الآن
       </h2>
       <p className="mt-1 text-[0.88rem] text-white/90">
-        خبر جيد. سجّل كمتبرع لنُبلغك فور ظهور طلب يناسب فصيلتك قريباً منك.
+        {isDonor
+          ? 'خبر جيد. سنُبلغك فور ظهور طلب يناسب فصيلتك قريباً منك.'
+          : user
+            ? 'خبر جيد. لا يوجد مريض يحتاج دماً بشكل عاجل الآن.'
+            : 'خبر جيد. سجّل كمتبرع لنُبلغك فور ظهور طلب يناسب فصيلتك قريباً منك.'}
       </p>
-      <Link to="/signup" className={whiteLink}>
-        تسجيل متبرع
-      </Link>
+      {isDonor && (
+        <Link to="/donor/requests" className={whiteLink}>
+          الطلبات القريبة
+        </Link>
+      )}
+      {!user && (
+        <Link to="/signup" className={whiteLink}>
+          تسجيل متبرع
+        </Link>
+      )}
     </div>
   );
 }

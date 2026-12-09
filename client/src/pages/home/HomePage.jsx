@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Droplet, Hospital, Search, UserPlus } from 'lucide-react';
+import { ClipboardList, Droplet, Hospital, MapPin, Search, UserPlus } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { arNum } from './homeFormat';
 import { usePublicStats } from './usePublicStats';
 import { useUrgentRequests } from './useUrgentRequests';
@@ -21,7 +22,48 @@ function focusLookup(event) {
   document.getElementById('ref')?.focus();
 }
 
+// SRV-02 depends on who is looking: guests sign up, donors see nearby requests,
+// hospital staff go to their portal, everyone else to their own requests
+function accountTile(user) {
+  if (!user)
+    return {
+      to: '/signup',
+      icon: UserPlus,
+      title: 'تسجيل متبرع',
+      text: 'أنشئ حساباً وارفع شهادة فصيلة الدم.',
+      meta: '١٠ دقائق · مجاناً',
+      cta: 'ابدأ',
+    };
+  if (user.roles.includes('donor'))
+    return {
+      to: '/donor/requests',
+      icon: MapPin,
+      title: 'الطلبات القريبة',
+      text: 'طلبات نشطة قريبة منك تناسب فصيلتك.',
+      meta: 'لحسابك',
+      cta: 'تصفّح',
+    };
+  if (user.roles.includes('hospital') && !user.roles.includes('requester'))
+    return {
+      to: '/hospital',
+      icon: Hospital,
+      title: 'بوابة المستشفى',
+      text: 'وصول المتبرعين اليوم والأوراق التي تنتظر التأكيد.',
+      meta: 'لحسابك',
+      cta: 'افتح',
+    };
+  return {
+    to: '/requests',
+    icon: ClipboardList,
+    title: 'طلباتي',
+    text: 'تابع حالة طلباتك والمتبرعين الذين وافقوا.',
+    meta: 'لحسابك',
+    cta: 'عرض',
+  };
+}
+
 export default function HomePage() {
+  const { user } = useAuth();
   const { hash } = useLocation();
   const stats = usePublicStats();
   const urgent = useUrgentRequests();
@@ -53,15 +95,7 @@ export default function HomePage() {
             meta="فوري · مجاناً"
             cta="ابدأ الخدمة"
           />
-          <ServiceTile
-            to="/signup"
-            code="SRV-02"
-            icon={UserPlus}
-            title="تسجيل متبرع"
-            text="أنشئ حساباً وارفع شهادة فصيلة الدم."
-            meta="١٠ دقائق · مجاناً"
-            cta="ابدأ"
-          />
+          <ServiceTile code="SRV-02" {...accountTile(user)} />
           <ServiceTile
             to="/"
             onClick={focusLookup}
