@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Notice from '@/components/ui/Notice';
 import { useRequestProgress } from './useRequestProgress';
@@ -10,68 +10,122 @@ import ShareCard from './components/ShareCard';
 import { ProgressError, ProgressSkeleton } from './components/ProgressStates';
 import { buttonClass } from './requesterStyles';
 
-// الشكل اللي ShareCard مستنياه (نفس اللي في صفحة التأكيد)
+// The donor's page for this request: what a shared link opens. Never a phone number in it.
 function shareData(progress) {
   return {
     bloodType: progress.bloodType,
     hospital: progress.hospital.name,
     area: progress.hospital.area,
     trust: progress.trust,
-    shareUrl: `bloodlink.app/r/${progress.id.split('-').pop()}`,
+    shareUrl: `${window.location.host}/donor/requests/${progress.id}`,
   };
 }
 
+// 'pending' | 'rejected' | 'cancelled' | 'completed' | 'expired' | 'open'
+function progressPhase(progress) {
+  if (['pending', 'rejected', 'cancelled', 'completed', 'expired'].includes(progress.status))
+    return progress.status;
+  return new Date(progress.neededBy) <= new Date() ? 'expired' : 'open';
+}
+
+function PhaseNotice({ phase }) {
+  if (phase === 'pending') {
+    return (
+      <Notice tone="info" title="ورقة المستشفى قيد المراجعة">
+        لم يظهر الطلب للمتبرعين بعد. يظهر لهم فور قبول الورقة، وتتغير حالته هنا تلقائيًا.
+      </Notice>
+    );
+  }
+  if (phase === 'rejected') {
+    return (
+      <Notice tone="err" title="لم تُقبل ورقة المستشفى">
+        لن يظهر هذا الطلب للمتبرعين. يمكنك تقديم طلب جديد بصورة أوضح للورقة.
+        <Link to="/requests/new" className={`${buttonClass('primary')} mt-3`}>
+          تقديم طلب جديد
+        </Link>
+      </Notice>
+    );
+  }
+  if (phase === 'cancelled') {
+    return (
+      <Notice tone="info" title="أُلغي هذا الطلب">
+        لا يظهر للمتبرعين ولا يقبل موافقات جديدة.
+      </Notice>
+    );
+  }
+  if (phase === 'completed') {
+    return (
+      <Notice tone="ok" title="اكتمل هذا الطلب وأُغلق">
+        شكرًا لكل من ساعد. لن يصل هذا الطلب لمتبرعين جدد.
+      </Notice>
+    );
+  }
+  if (phase === 'expired') {
+    return (
+      <Notice tone="warn" title="انتهت مهلة هذا الطلب">
+        لا يقبل موافقات جديدة. إن احتجت دمًا مرة أخرى، قدّم طلبًا جديدًا.
+      </Notice>
+    );
+  }
+  return null;
+}
+
 function RequestProgressView({ id }) {
+  const location = useLocation();
   const { progress, error, retry } = useRequestProgress(id);
 
   let content;
   if (progress) {
-    const pledged = progress.pledges.length; // بيتحسب، مش متخزّن
-    const status = progress.status ?? 'approved';
-    const isPending = status === 'pending';
-    const isClosed = status === 'completed';
-    // التأكيد الذاتي للمستشفيات غير الشريكة بس (FR-20). الشريكة بتأكد بمسح QR.
-    const canSelfConfirm = status === 'approved' && pledged > 0 && progress.trust !== 'verified';
+    const phase = progressPhase(progress);
+    const pledged = progress.pledges.length;
+    const sentToDonors = !['pending', 'rejected'].includes(phase);
+    // Self-confirm is for non-partner hospitals only (FR-20). Partner hospitals record it at the desk.
+    const canSelfConfirm =
+      sentToDonors && !progress.hospital.partner && progress.pledges.some((p) => p.status === 'pledged');
 
     content = (
       <>
-        <ProgressHeader progress={progress} />
+        <ProgressHeader progress={progress} phase={phase} />
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div>
-            {isPending ? (
-              <Notice tone="info" title="ورقة المستشفى قيد المراجعة">
-                لم نرسل الطلب للمتبرعين بعد. سنرسله فور اعتماد الورقة، وستصلك رسالة بالنتيجة.
-              </Notice>
-            ) : (
+          <div className="grid gap-4">
+            <PhaseNotice phase={phase} />
+            {sentToDonors && (
               <>
-                {isClosed && (
-                  <Notice tone="ok" title="اكتمل هذا الطلب وأُغلق">
-                    شكرًا لكل من ساعد. لن يصل هذا الطلب لمتبرعين جدد.
-                  </Notice>
-                )}
                 <ProgressSummary
                   pledged={pledged}
                   needed={progress.unitsNeeded}
-                  wave={progress.wave}
                   trust={progress.trust}
-                  closed={isClosed}
+                  phase={phase}
                 />
-                <DonorPledgeList pledges={progress.pledges} needed={progress.unitsNeeded} />
+                <DonorPledgeList
+                  pledges={progress.pledges}
+                  needed={progress.unitsNeeded}
+                  open={phase === 'open'}
+                />
                 {canSelfConfirm && (
-                  <Link to={`/requests/${progress.id}/confirm`} className={`${buttonClass('primary')} mt-4`}>
-                    تأكيد التبرع
-                  </Link>
+                  <div>
+                    {progress.awaitingMe > 0 && (
+                      <p className="text-small text-ink-2 mb-2">
+                        {progress.awaitingMe === 1
+                          ? 'متبرع أكّد أنه تبرّع، وينتظر تأكيدك.'
+                          : `${progress.awaitingMe} متبرعين أكّدوا أنهم تبرّعوا، وينتظرون تأكيدك.`}
+                      </p>
+                    )}
+                    <Link to={`/requests/${progress.id}/confirm`} className={buttonClass('primary')}>
+                      تأكيد التبرع
+                    </Link>
+                  </div>
                 )}
               </>
             )}
           </div>
           <aside className="grid gap-4">
-            {status === 'approved' && (
+            {phase === 'open' && (
               <div id="share">
                 <ShareCard request={shareData(progress)} />
               </div>
             )}
-            <RequestTimeline events={progress.timeline} pledged={pledged} />
+            <RequestTimeline progress={progress} pledged={pledged} />
             <Notice tone="gold">
               التقوا داخل {progress.hospital.name} فقط. لا أموال، والقرار الطبي للمستشفى.
             </Notice>
@@ -80,7 +134,7 @@ function RequestProgressView({ id }) {
       </>
     );
   } else if (error) {
-    content = <ProgressError error={error} onRetry={retry} />;
+    content = <ProgressError error={error} id={id} from={location} onRetry={retry} />;
   } else {
     content = <ProgressSkeleton />;
   }
@@ -91,7 +145,7 @@ function RequestProgressView({ id }) {
         items={[
           { label: 'الرئيسية', to: '/' },
           { label: 'طلباتي', to: '/requests' },
-          { label: `الطلب ${id}` },
+          { label: `الطلب ${progress?.id ?? id}` },
         ]}
       />
       {content}

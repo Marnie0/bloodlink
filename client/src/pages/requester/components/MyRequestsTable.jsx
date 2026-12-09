@@ -31,7 +31,7 @@ export default function MyRequestsTable({ requests }) {
       <div className="max-md:p-3">
         {requests.map((request) => {
           const { tag, action } = requestState(request);
-          const isUrgent = request.urgency === 'urgent';
+          const isUrgent = ['urgent', 'critical'].includes(request.urgency);
           const pledgedPercent = Math.min(100, (request.pledgedUnits / request.units) * 100);
 
           return (

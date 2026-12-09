@@ -1,54 +1,63 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { HOSPITALS, PAPER_TYPES } from '../requesterConstants';
-import { paperPassed } from '../requesterRules';
+import Notice from '@/components/ui/Notice';
+import { paperReady, reviewText } from '../requesterRules';
 import { buttonClass } from '../requesterStyles';
 import Field from './Field';
 import FileUpload from './FileUpload';
-import PaperCheckResult from './PaperCheckResult';
 import StepCard from './StepCard';
 
-const HOSPITAL_OPTIONS = HOSPITALS.map((hospital) => ({
-  value: hospital.id,
-  label: `${hospital.name} · ${hospital.area}${hospital.isPartner ? ' (شريك)' : ''}`,
-}));
+function HospitalField({ hospitals, value, onChange }) {
+  if (hospitals.phase === 'error') {
+    return (
+      <div className="sm:col-span-2">
+        <Notice tone="err" title="تعذّر تحميل قائمة المستشفيات">
+          {hospitals.error.message}{' '}
+          <button type="button" onClick={hospitals.retry} className="font-bold underline">
+            إعادة المحاولة
+          </button>
+        </Notice>
+      </div>
+    );
+  }
 
-export default function PaperStep({
-  draft,
-  check,
-  onFieldChange,
-  onPick,
-  onReupload,
-  onRequestReview,
-  onBack,
-  onNext,
-}) {
-  const hospital = HOSPITALS.find((item) => item.id === draft.hospitalId);
-  const ready = Boolean(draft.hospitalId && draft.paperType && draft.consent);
-  const checking = check?.status === 'checking';
+  const loading = hospitals.phase === 'loading';
+  const options = (hospitals.list ?? []).map((hospital) => ({
+    value: hospital.id,
+    label: `${hospital.name} · ${hospital.area}${hospital.partner ? ' (شريك)' : ''}`,
+  }));
+
+  return (
+    <div className="sm:col-span-2">
+      <Field
+        id="hospital"
+        label="المستشفى"
+        required
+        options={options}
+        placeholder={loading ? 'جارٍ تحميل المستشفيات…' : 'اختر المستشفى'}
+        disabled={loading}
+        value={value}
+        onChange={onChange}
+        hint={
+          !loading && options.length === 0
+            ? 'لا توجد مستشفيات متاحة الآن. حاول لاحقاً.'
+            : 'المستشفى الذي أصدر الورقة، وفيه سيتم التبرع.'
+        }
+      />
+    </div>
+  );
+}
+
+export default function PaperStep({ draft, hospitals, onFieldChange, onPick, onBack, onNext }) {
+  const hospital = hospitals.list?.find((item) => item.id === draft.hospitalId);
 
   return (
     <div>
       <StepCard title="الخطوة 2 من 4: ورقة المستشفى">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            id="hospital"
-            label="المستشفى"
-            required
-            options={HOSPITAL_OPTIONS}
-            placeholder="اختر المستشفى"
+          <HospitalField
+            hospitals={hospitals}
             value={draft.hospitalId}
             onChange={(event) => onFieldChange({ hospitalId: event.target.value })}
-            disabled={checking}
-          />
-          <Field
-            id="paperType"
-            label="نوع الورقة"
-            required
-            options={PAPER_TYPES}
-            placeholder="اختر نوع الورقة"
-            value={draft.paperType}
-            onChange={(event) => onFieldChange({ paperType: event.target.value })}
-            disabled={checking}
           />
         </div>
 
@@ -64,28 +73,23 @@ export default function PaperStep({
             type="checkbox"
             checked={draft.consent}
             onChange={(event) => onFieldChange({ consent: event.target.checked })}
-            disabled={checking}
             className="accent-navy mt-1 size-4"
           />
-          أوافق على فحص الورقة آليًا لقراءة اسم المستشفى والختم والفصيلة والتاريخ. لا تُعرض الورقة لأي مستخدم.
+          أوافق على أن يراجع فريق BloodLink الورقة، وأن يتحقق المستشفى الشريك من بياناتها. لا تُعرض الورقة لأي
+          مستخدم.
         </label>
 
-        <FileUpload file={draft.file} onPick={onPick} disabled={!ready || checking} />
-        {!ready && (
-          <p className="text-tiny text-ink-3 mt-2">اختر المستشفى ونوع الورقة ووافق على الفحص أولًا.</p>
+        <FileUpload file={draft.file} onPick={onPick} disabled={!draft.consent} />
+        {!draft.consent && <p className="text-tiny text-ink-3 mt-2">وافق على المراجعة أولًا لرفع الورقة.</p>}
+
+        {hospital && draft.file && (
+          <div className="mt-4">
+            <Notice tone="info" title="بعد الإرسال">
+              {reviewText(hospital)} يُعرض الطلب للمتبرعين بعد قبول الورقة، وتتابع حالته من صفحة الطلب.
+            </Notice>
+          </div>
         )}
       </StepCard>
-
-      {check && (
-        <StepCard title="نتيجة فحص الورقة">
-          <PaperCheckResult
-            result={check}
-            hospital={hospital}
-            onReupload={onReupload}
-            onRequestReview={onRequestReview}
-          />
-        </StepCard>
-      )}
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={onBack} className={buttonClass('line')}>
@@ -95,7 +99,7 @@ export default function PaperStep({
         <button
           type="button"
           onClick={onNext}
-          disabled={!paperPassed(check)}
+          disabled={!paperReady(draft)}
           className={buttonClass('primary')}
         >
           التالي: المراجعة

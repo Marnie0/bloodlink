@@ -1,20 +1,17 @@
 import TrustBadge from './TrustBadge';
 
-export default function ProgressSummary({ pledged, needed, wave, trust, closed = false }) {
+// phase: 'open' | 'expired' | 'completed' | 'cancelled' (only shown after the paper was accepted)
+export default function ProgressSummary({ pledged, needed, trust, phase }) {
   const filled = pledged >= needed;
   const percent = Math.min(100, (pledged / needed) * 100);
-  const sent = `أرسلنا الطلب إلى ${wave.notified} متبرعًا ضمن ${wave.radiusKm} كم.`;
 
   let note;
-  if (closed) {
-    note = 'اكتمل الطلب وأُغلق. شكرًا لكل من ساعد.';
-  } else if (filled) {
-    note = 'لن نرسل الطلب لمتبرعين آخرين. يمكنك إغلاقه بعد التبرع.';
-  } else if (pledged === 0) {
-    note = `${sent} سيظهر هنا كل من يوافق، مباشرة.`;
-  } else {
-    note = `${sent} سنوسّع البحث إلى ${wave.nextRadiusKm} كم إن لم يكتمل.`;
-  }
+  if (phase === 'completed') note = 'اكتمل الطلب وأُغلق. شكرًا لكل من ساعد.';
+  else if (phase === 'expired') note = 'انتهت مهلة الطلب، فلا يقبل موافقات جديدة.';
+  else if (phase === 'cancelled') note = 'أُلغي الطلب، فلا يقبل موافقات جديدة.';
+  else if (filled) note = 'اكتمل العدد، فلا يقبل الطلب موافقات جديدة.';
+  else if (pledged === 0) note = 'سيظهر هنا كل من يوافق على طلبك. شارك الطلب ليصل إلى عدد أكبر.';
+  else note = 'ما زال الطلب يقبل موافقات حتى يكتمل العدد.';
 
   return (
     <section className="bg-surface border-line rounded-card shadow-card border p-5">

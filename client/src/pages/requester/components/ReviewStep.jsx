@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { CHECK_LABELS, HOSPITALS, PAPER_TYPES, URGENCY } from '../requesterConstants';
+import { URGENCY } from '../requesterConstants';
 import { formatDateTime } from '../requesterFormat';
+import { reviewText } from '../requesterRules';
 import { buttonClass } from '../requesterStyles';
 import StepCard from './StepCard';
 
@@ -13,15 +14,15 @@ function Row({ label, children }) {
   );
 }
 
-export default function ReviewStep({ draft, check, onBack, onNext }) {
-  const hospital = HOSPITALS.find((item) => item.id === draft.hospitalId);
+export default function ReviewStep({ draft, hospitals, onBack, onNext }) {
+  const hospital = hospitals.find((item) => item.id === draft.hospitalId);
   const urgency = URGENCY.find((item) => item.value === draft.urgency);
-  const paperType = PAPER_TYPES.find((item) => item.value === draft.paperType);
 
   return (
     <div>
       <StepCard title="الخطوة 3 من 4: راجع بياناتك">
         <dl>
+          <Row label="اسم المريض">{draft.patientName.trim()}</Row>
           <Row label="فصيلة الدم">
             <span dir="ltr">{draft.bloodType}</span>
           </Row>
@@ -31,11 +32,10 @@ export default function ReviewStep({ draft, check, onBack, onNext }) {
           <Row label="المستشفى">
             {hospital?.name} · {hospital?.area}
           </Row>
-          <Row label="نوع الورقة">{paperType?.label}</Row>
           <Row label="الملف">
             <span dir="ltr">{draft.file?.name}</span>
           </Row>
-          <Row label="نتيجة الفحص">{CHECK_LABELS[check.status]}</Row>
+          <Row label="مراجعة الورقة">{reviewText(hospital)}</Row>
         </dl>
       </StepCard>
 

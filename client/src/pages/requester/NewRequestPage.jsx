@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import Breadcrumb from '@/components/ui/Breadcrumb';
-import { HOSPITALS, STEPS } from './requesterConstants';
-import { checkPaper, submitRequest } from './requesterData';
-import { detailsErrors, paperPassed } from './requesterRules';
+import { createRequest, getFormHospitals } from '@/lib/requestsApi';
+import { STEPS } from './requesterConstants';
+import { detailsErrors, paperReady } from './requesterRules';
 import DetailsStep from './components/DetailsStep';
 import PaperStep from './components/PaperStep';
 import ReviewStep from './components/ReviewStep';
@@ -12,12 +12,12 @@ import ServiceInfoCard from './components/ServiceInfoCard';
 import Stepper from './components/Stepper';
 
 const EMPTY_DRAFT = {
+  patientName: '',
   bloodType: '',
   units: 1,
   urgency: '',
   neededBy: '',
   hospitalId: '',
-  paperType: 'blood_request',
   consent: false,
   file: null,
   declared: false,
@@ -44,11 +44,34 @@ function NewRequestHeader() {
   );
 }
 
+// The form's hospital list: { phase: 'loading' | 'ready' | 'error', list, error, retry }
+function useFormHospitals() {
+  const [state, setState] = useState({ phase: 'loading', list: null, error: null });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    getFormHospitals().then(
+      (list) => active && setState({ phase: 'ready', list, error: null }),
+      (error) => active && setState({ phase: 'error', list: null, error }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [attempt]);
+
+  const retry = () => {
+    setState({ phase: 'loading', list: null, error: null });
+    setAttempt((n) => n + 1);
+  };
+  return { ...state, retry };
+}
+
 export default function NewRequestPage() {
   const { step } = useParams();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(EMPTY_DRAFT);
-  const [check, setCheck] = useState(null);
+  const hospitals = useFormHospitals();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -57,45 +80,26 @@ export default function NewRequestPage() {
 
   // مينفعش تقفز لخطوة قبل ما تخلّص اللي قبلها
   let allowed = STEPS.length - 1;
-  if (!paperPassed(check)) allowed = 1;
+  if (!paperReady(draft)) allowed = 1;
   if (Object.keys(detailsErrors(draft)).length > 0) allowed = 0;
   if (current > allowed) return <Navigate to={`/requests/new/${STEPS[allowed].key}`} replace />;
 
   const goTo = (key) => navigate(`/requests/new/${key}`);
   const update = (patch) => setDraft((old) => ({ ...old, ...patch }));
 
-  // تغيير المستشفى أو نوع الورقة أو الموافقة يلغي الفحص القديم
+  // إلغاء الموافقة يشيل الملف المرفوع
   function updatePaperField(patch) {
-    update({ ...patch, file: null });
-    setCheck(null);
-  }
-
-  async function handlePick(file) {
-    update({ file });
-    setCheck({ status: 'checking', problems: [] });
-    const hospital = HOSPITALS.find((item) => item.id === draft.hospitalId);
-    try {
-      setCheck(await checkPaper({ hospital, file }));
-    } catch {
-      // الفحص الآلي وقع: الورقة تروح للمراجعة، ومفيش صفحة خطأ (NFR-13)
-      setCheck({ status: 'queued', problems: [] });
-    }
-  }
-
-  function handleReupload() {
-    update({ file: null });
-    setCheck(null);
+    update(patch.consent === false ? { ...patch, file: null } : patch);
   }
 
   async function handleSubmit() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      const { id } = await submitRequest();
-      navigate(`/requests/${id}`);
-    } catch {
-      setSubmitError('تعذّر إرسال الطلب. حاول مرة أخرى.');
-    } finally {
+      const referenceCode = await createRequest(draft);
+      navigate(`/requests/${referenceCode}`, { replace: true });
+    } catch (error) {
+      setSubmitError(error.message);
       setSubmitting(false);
     }
   }
@@ -114,11 +118,9 @@ export default function NewRequestPage() {
           {key === 'paper' && (
             <PaperStep
               draft={draft}
-              check={check}
+              hospitals={hospitals}
               onFieldChange={updatePaperField}
-              onPick={handlePick}
-              onReupload={handleReupload}
-              onRequestReview={() => setCheck({ status: 'queued', problems: [] })}
+              onPick={(file) => update({ file })}
               onBack={() => goTo('details')}
               onNext={() => goTo('review')}
             />
@@ -126,7 +128,7 @@ export default function NewRequestPage() {
           {key === 'review' && (
             <ReviewStep
               draft={draft}
-              check={check}
+              hospitals={hospitals.list ?? []}
               onBack={() => goTo('paper')}
               onNext={() => goTo('send')}
             />

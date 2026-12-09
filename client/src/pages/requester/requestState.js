@@ -2,8 +2,11 @@
 // The button is whatever this request needs next, so only "confirm" gets the red primary button.
 export function requestState(request) {
   const code = request.referenceCode;
+  // the server doesn't close a request at its deadline by itself, so check it here too (FR-15)
+  const deadlinePassed = new Date(request.neededBy) <= new Date();
 
-  if (request.status === 'approved' && request.awaitingConfirmation > 0) {
+  // a donor said "I donated" and waits for me, even after the deadline
+  if (request.awaitingConfirmation > 0) {
     return {
       group: 'awaiting',
       tag: { tone: 'warn', label: 'بانتظار تأكيدك' },
@@ -11,7 +14,7 @@ export function requestState(request) {
     };
   }
 
-  if (request.status === 'approved') {
+  if (request.status === 'approved' && !deadlinePassed) {
     const full = request.pledgedUnits >= request.units;
     return {
       group: 'active',
@@ -32,13 +35,15 @@ export function requestState(request) {
 
   const closedTags = {
     completed: { tone: 'grey', label: '✓ مكتمل · مغلق' },
-    rejected: { tone: 'err', label: 'مرفوض' },
+    rejected: { tone: 'err', label: 'لم تُقبل الورقة' },
     cancelled: { tone: 'grey', label: 'ملغى' },
+    expired: { tone: 'grey', label: 'انتهت المهلة' },
   };
+  const closed = request.status === 'approved' ? 'expired' : request.status; // approved + deadline passed
 
   return {
     group: 'closed',
-    tag: closedTags[request.status] ?? { tone: 'grey', label: request.status },
+    tag: closedTags[closed] ?? { tone: 'grey', label: 'مغلق' },
     action: { label: 'التفاصيل', to: `/requests/${code}`, variant: 'ghost' },
   };
 }
