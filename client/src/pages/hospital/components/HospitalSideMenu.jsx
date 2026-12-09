@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { FileCheck2, LayoutDashboard, PlusCircle } from 'lucide-react';
+import { FileCheck2, LayoutDashboard } from 'lucide-react';
 import Panel from '@/components/ui/Panel';
 import Ltr from '@/components/ui/Ltr';
 
@@ -15,11 +15,6 @@ const navItems = [
     label: 'أوراق بانتظار التأكيد',
     icon: FileCheck2,
     showBadge: true,
-  },
-  {
-    to: '/hospital/join',
-    label: 'طلب شراكة مستشفى',
-    icon: PlusCircle,
   },
 ];
 
