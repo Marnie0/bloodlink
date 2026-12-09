@@ -1,15 +1,14 @@
 import { formatDate } from '../donorFormat';
 import { buttonClass } from '../donorStyles';
-import { Camera, FileCheck, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Camera, FileCheck, ShieldCheck } from 'lucide-react';
 import Ltr from '@/components/ui/Ltr';
 import TrustBadge from '@/components/ui/TrustBadge';
 
-// نتيجة فحص الشهادة. فيه 4 حالات (result.status):
-//   checking          : لسه بنقرأ الشهادة
+// حالة الشهادة بعد الرفع (result.status من POST /api/donor/certificate):
+//   checking          : لسه بنرفع الملف
 //   pending_hospital  : المستشفى شريكة، بعتنا لها الشهادة تأكدها
-//   looks_valid       : المستشفى مش شريكة، والفحص الآلي شايفها سليمة
-//   needs_review      : مقدرناش نقرأها (يرفع صورة أوضح أو يطلب مراجعة يدوية)
-// ملحوظة: الفحص الآلي عمره ما يقول إن الشهادة "أصلية" (FR-10).
+//   needs_review      : المستشفى مش شريكة، فريق BloodLink هيراجعها (problems فيها automated_check_unavailable)
+//   looks_valid       : مش بترجع حالياً (مفيش فحص آلي بقرار الفريق)، متسابة لو اتضاف فحص بعدين
 //   hospital = المستشفى اللي اختارها     reviewStatus = 'idle' | 'sending' | 'sent'
 const looks = {
   pending_hospital: {
@@ -18,11 +17,8 @@ const looks = {
     icon: ShieldCheck,
   },
   looks_valid: { card: 'from-warn-lt', iconBox: 'bg-warn', icon: FileCheck },
-  needs_review: {
-    card: 'from-crimson-lt',
-    iconBox: 'bg-crimson',
-    icon: TriangleAlert,
-  },
+  // waiting for our team is a normal step, not an error: calm colors
+  needs_review: { card: 'from-info-lt', iconBox: 'bg-info', icon: FileCheck },
 };
 
 export default function PaperCheckResult({
@@ -42,8 +38,8 @@ export default function PaperCheckResult({
             <span className="loading loading-spinner loading-md" />
           </span>
           <div>
-            <h3 className="font-head text-head text-[1.08rem] leading-[1.4] font-bold">نقرأ الشهادة الآن…</h3>
-            <p className="text-ink-2 mt-0.5 mb-0 text-[0.86rem]">عادةً أقل من ١٠ ثوانٍ.</p>
+            <h3 className="font-head text-head text-[1.08rem] leading-[1.4] font-bold">نرفع الشهادة الآن…</h3>
+            <p className="text-ink-2 mt-0.5 mb-0 text-[0.86rem]">لا تغلق الصفحة حتى يكتمل الرفع.</p>
           </div>
         </div>
       </div>
@@ -65,9 +61,9 @@ export default function PaperCheckResult({
     title = 'فحصنا الشهادة آلياً، وتبدو سليمة';
     text = `${hospital.name} ليس شريكاً، لذلك سيظهر حسابك بعلامة «قدّم ورقة تبدو سليمة». أنت مسؤول عن صحتها.`;
   } else if (result.problems?.includes('automated_check_unavailable')) {
-    // مفيش فحص آلي في المشروع، فمش هنقول إننا قرينا الشهادة أو لقينا فيها مشكلة
-    title = 'استلمنا الشهادة، والفحص الآلي غير متاح حالياً';
-    text = 'الشهادة محفوظة وبانتظار مراجعة فريقنا. يمكنك طلب مراجعة يدوية، أو رفع صورة أوضح.';
+    // مفيش فحص آلي في المشروع: الشهادة بيراجعها فريق BloodLink
+    title = 'استلمنا الشهادة، وبانتظار مراجعة فريقنا';
+    text = `${hospital.name} ليس شريكاً، لذلك يراجع فريق BloodLink الشهادة بنفسه. يمكنك طلب مراجعة يدوية، أو رفع صورة أوضح.`;
   } else {
     title = 'لم نتمكن من قراءة الشهادة';
     text = 'ارفع صورة أوضح، أو اطلب مراجعة يدوية من فريقنا (حتى ٢٤ ساعة).';

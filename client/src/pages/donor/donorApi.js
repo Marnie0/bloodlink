@@ -7,10 +7,33 @@
 // - بتحول الـ body لـ JSON، ولو الـ body FormData (ملف) بتبعته زي ما هو
 import { request } from '@/lib/api';
 
-// لو الرد مش ناجح بنرمي Error فيه الـ status (401، 403، 413...) عشان DonorProvider يعرف يتصرف
+// الـ backend بيرد بالإنجليزي للمبرمجين. دي الرسائل اللي المتبرع بيشوفها
+const SERVER_MESSAGES = {
+  'File is larger than 5 MB': 'حجم الملف أكبر من 5 ميجابايت.',
+  'Invalid file type. Only JPG, PNG or PDF are allowed.': 'الملف يجب أن يكون JPG أو PNG أو PDF.',
+  'File content is not a valid JPG, PNG or PDF': 'الملف ليس صورة أو PDF سليماً. اختر الملف الأصلي.',
+  'Certificate file is required': 'اختر ملف الشهادة.',
+  'Hospital not found': 'هذا المستشفى لم يعد متاحاً. اختر مستشفى آخر.',
+  'Consent is required for non-partner hospitals': 'وافق على مراجعة الشهادة قبل الرفع.',
+  'Certificate date cannot be in the future': 'تاريخ الشهادة لا يمكن أن يكون في المستقبل.',
+  'Certificate upload failed, try again': 'تعذّر رفع الملف الآن. حاول مرة أخرى.',
+  'Too many uploads, try again later': 'رفعت ملفات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+  'This certificate has already been reviewed': 'تمت مراجعة هذه الشهادة بالفعل.',
+  'Certificate not found': 'لم نجد هذه الشهادة. ارفعها مرة أخرى.',
+};
+
+const STATUS_MESSAGES = {
+  401: 'انتهت جلستك. سجّل الدخول مرة أخرى.',
+  403: 'هذه الصفحة للمتبرعين فقط.',
+  413: 'حجم الملف أكبر من 5 ميجابايت.',
+  429: 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.',
+};
+
+// لو الرد مش ناجح بنرمي Error فيه رسالة عربي والـ status (401، 403، 413...) عشان DonorProvider يعرف يتصرف
 function throwIfFailed(response, data, fallbackMessage) {
   if (!response.ok) {
-    const error = new Error(data.message || fallbackMessage);
+    const message = SERVER_MESSAGES[data.message] ?? STATUS_MESSAGES[response.status] ?? fallbackMessage;
+    const error = new Error(message);
     error.status = response.status;
     throw error;
   }
@@ -53,7 +76,8 @@ export async function uploadCertificate(formValues) {
   const formData = new FormData();
   formData.append('hospitalId', formValues.hospitalId);
   formData.append('date', formValues.certificateDate);
-  // CertificateForm مش بيسمح بالرفع غير بعد ما المتبرع يعلّم على الموافقة، فهي دايماً true هنا
+  // CertificateForm مش بيسمح بالرفع غير بعد ما المتبرع يوافق على المراجعة، فهي دايماً true هنا
+  // (اسم الحقل aiConsent من الـ backend، بس مفيش فحص آلي: الشهادة بيراجعها شخص)
   formData.append('aiConsent', 'true');
   formData.append('file', formValues.file);
 
