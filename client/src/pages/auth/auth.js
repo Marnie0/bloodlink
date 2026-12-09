@@ -28,6 +28,7 @@ export async function signupRequest(values) {
       bloodType: values.roles.includes('donor') ? values.bloodType : undefined,
       governorate: values.governorate,
       area: values.area,
+      location: values.location ?? undefined,
       terms: values.terms === true,
     },
   });
