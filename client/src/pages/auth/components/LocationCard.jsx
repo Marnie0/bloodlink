@@ -25,7 +25,7 @@ export default function LocationCard({ governorate, area, location, onLocate }) 
     );
   }
 
-  let note = 'نستخدمه لحساب المسافة فقط، ولا يظهر لأحد.';
+  let note = 'نستخدمه لحساب المسافة فقط، ولا يظهر لأحد. بدونه نعتمد على المنطقة التي اخترتها.';
   if (location) note = 'تم تحديد موقعك التقريبي. نستخدمه لحساب المسافة فقط، ولا يظهر لأحد.';
   if (status === 'failed') note = 'لم نتمكن من تحديد موقعك، وسنعتمد على المنطقة التي اخترتها.';
 
@@ -36,10 +36,7 @@ export default function LocationCard({ governorate, area, location, onLocate }) 
   return (
     <div role="group" aria-labelledby="location-label">
       <p id="location-label" className="mb-1 text-[0.86rem] font-semibold">
-        موقعك التقريبي
-        <span aria-hidden="true" className="text-crimson-ink ms-1">
-          *
-        </span>
+        موقعك التقريبي <span className="text-ink-3 font-normal">(اختياري)</span>
       </p>
       <div className="border-line bg-surface-2 rounded-card flex flex-wrap items-center gap-3 border p-3.5">
         <span
