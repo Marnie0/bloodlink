@@ -1,11 +1,15 @@
 // The hospital portal's calls to our backend (cookie login, so no token here).
 // Every function returns the response's `data`, or throws an ApiError with an Arabic message.
 
+// Same base as the rest of the app (lib/api.js), so the proxy settings apply here too
+const API_BASE = (import.meta.env.VITE_SESSION_API_BASE_URL || '/api').replace(/\/$/, '');
+
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, field = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.field = field; // for duplicates: which value is already used (email, phone, license)
   }
 }
 
@@ -23,7 +27,7 @@ async function request(path, { method = 'GET', body, messages = {} } = {}) {
   const isForm = body instanceof FormData;
   let response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: 'include',
       headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
@@ -36,7 +40,9 @@ async function request(path, { method = 'GET', body, messages = {} } = {}) {
   const json = await response.json().catch(() => null);
   if (!response.ok) {
     const { status } = response;
-    throw new ApiError(messages[status] ?? MESSAGES[status] ?? MESSAGES[500], status);
+    const field = typeof json?.field === 'string' ? json.field : null;
+    const message = messages[`${status}:${field}`] ?? messages[status] ?? MESSAGES[status] ?? MESSAGES[500];
+    throw new ApiError(message, status, field);
   }
   return json?.data;
 }
@@ -99,5 +105,8 @@ export const submitHospitalJoinRequest = (formData) =>
     messages: {
       400: 'تأكد من البيانات والملف المرفق ثم أعد المحاولة.',
       409: 'هذا البريد أو رقم الموبايل أو رقم الترخيص مسجّل من قبل.',
+      '409:email': 'هذا البريد الإلكتروني مسجّل من قبل.',
+      '409:phone': 'رقم الموبايل هذا مسجّل من قبل.',
+      '409:license': 'رقم الترخيص هذا مسجّل من قبل.',
     },
   });

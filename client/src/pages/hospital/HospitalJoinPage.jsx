@@ -94,9 +94,11 @@ async function verifyEmailDomainMX(email) {
 
   const data = await fetchMXRecords(domain);
 
+  // The lookup is only a helper. Hospital networks often block DNS-over-HTTPS,
+  // and that must not stop a real application (the server validates the email as well).
   if (!data) {
-    console.warn('DNS lookup failed (network/blocked).');
-    return { valid: false, reason: 'تعذر التحقق من نطاق البريد الإلكتروني، تأكد من اتصالك بالإنترنت.' };
+    console.warn('DNS lookup unavailable, skipping the email domain check.');
+    return { valid: true };
   }
 
   if (data.Status === 3) {
@@ -309,7 +311,13 @@ export default function HospitalJoinPage() {
       setApplicationId(application.id);
       setIsSubmitted(true);
     } catch (err) {
-      setSubmitError(err.message || 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.');
+      // A duplicate value belongs next to its own field
+      const duplicateField = { email: 'email', phone: 'phone', license: 'licenseNumber' }[err.field];
+      if (err.status === 409 && duplicateField) {
+        setFieldErrors((prev) => ({ ...prev, [duplicateField]: err.message }));
+      } else {
+        setSubmitError(err.message || 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.');
+      }
     } finally {
       setIsSubmitting(false);
       setSubmitStatusText('');
@@ -668,7 +676,7 @@ export default function HospitalJoinPage() {
                     اضغط لاختيار ملف أو اسحبه وأفلته هنا
                   </p>
                   <p className="text-xs text-ink-3">
-                    JPG, PNG, WEBP أو PDF — الحد الأقصى 5 ميجابايت
+                    JPG, PNG, WEBP أو PDF — الحد الأقصى 4 ميجابايت
                   </p>
                 </div>
               ) : (

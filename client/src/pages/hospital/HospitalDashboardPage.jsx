@@ -94,6 +94,7 @@ export default function HospitalDashboardPage() {
   }
 
   async function lookUp(rawCode) {
+    if (busy) return; // Enter in the box can submit while a lookup is running
     const clean = rawCode.trim().toUpperCase();
     setCode(clean);
     clearResult();
@@ -124,6 +125,11 @@ export default function HospitalDashboardPage() {
     } catch (err) {
       setMessage({ tone: 'warn', text: err.message });
       setChosen(null);
+      // Already recorded (409) or expired (410): the card is out of date, so drop it and refresh the list
+      if (err.status === 409 || err.status === 410) {
+        clearResult();
+        reload();
+      }
     } finally {
       setBusy(false);
     }
@@ -260,7 +266,7 @@ export default function HospitalDashboardPage() {
                         <h3 className="font-head text-head text-[1.05rem] font-bold">{found.donor?.name}</h3>
                         <p className="text-ink-2 mt-0.5 text-[0.8rem]">
                           موعد <Ltr bold>{found.code}</Ltr> · طلب <Ltr>{found.request?.referenceCode}</Ltr> ·
-                          صالح حتى {formatPaperDate(found.validUntil)}
+                          صالح حتى {formatPaperDate(found.validUntil)} {formatTime(found.validUntil)}
                         </p>
                       </div>
                       {found.donor?.bloodType && <BloodTypeChip type={found.donor.bloodType} />}

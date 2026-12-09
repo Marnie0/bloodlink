@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import {
   confirmHospitalPaper,
   fetchHospitalToday,
@@ -16,19 +17,22 @@ export function HospitalProvider({ children }) {
   const [papers, setPapers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { invalidateSession } = useAuth();
 
   const loadAll = useCallback(async () => {
     try {
       const [todayData, papersData] = await Promise.all([fetchHospitalToday(), fetchPendingPapers()]);
       setToday(todayData);
-      setPapers(papersData.papers);
+      setPapers(papersData.papers ?? []);
       setError('');
     } catch (err) {
+      // The session ended: ProtectedRoute sends the user to the login page
+      if (err.status === 401) invalidateSession();
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [invalidateSession]);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -40,12 +44,27 @@ export function HospitalProvider({ children }) {
     loadAll();
   }, [loadAll]);
 
+  // New appointments arrive while the page is open: take the day again (quietly) when the staff come back to the tab
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadAll();
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [loadAll]);
+
   // Saving an outcome changes the counters and the list, so take the day again from the server
   const saveOutcome = useCallback(async (code, outcome) => {
     const appointment = await recordOutcome(code, outcome);
-    setToday(await fetchHospitalToday());
+    // The outcome is saved. If only the refresh fails, don't report the save as failed
+    // (the staff would try again and get "already recorded").
+    try {
+      setToday(await fetchHospitalToday());
+    } catch (err) {
+      if (err.status === 401) invalidateSession();
+    }
     return appointment;
-  }, []);
+  }, [invalidateSession]);
 
   const removePaper = useCallback((paperId, remainingCount) => {
     setPapers((prev) => prev.filter((paper) => paper.id !== paperId));
