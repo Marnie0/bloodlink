@@ -20,11 +20,13 @@ import { useDonor } from './DonorContext';
 import { CAN_DONATE_TO, FIRST_WAVE_KM, SECOND_WAVE_KM } from './donorConstants';
 import { formatTime } from './donorFormat';
 import { buttonClass, tagClass } from './donorStyles';
+import NotDonorState from './components/NotDonorState';
 
 const PAGE_SIZE = 10;
 
 export default function DonorRequestsPage() {
   const {
+    notDonor,
     donor,
     toggleAvailability,
     requests,
@@ -38,6 +40,7 @@ export default function DonorRequestsPage() {
   } = useDonor();
 
   const [currentPage, setCurrentPage] = useState(1);
+  if (notDonor) return <NotDonorState />;
 
   const isPaused = donor !== null && donor.available === false;
 

@@ -15,6 +15,7 @@ import TableSkeleton from '@/components/ui/TableSkeleton';
 import { useDonor } from './DonorContext';
 import { formatDate } from './donorFormat';
 import { buttonClass } from './donorStyles';
+import NotDonorState from './components/NotDonorState';
 
 // بينزّل السجل كملف CSV (بيتعمل في المتصفح، من غير backend)
 function downloadHistoryCsv(donations) {
@@ -32,7 +33,9 @@ function downloadHistoryCsv(donations) {
 }
 
 export default function DonationHistoryPage() {
-  const { donor, allRequestsCount, donations, historyLoading, historyError, reloadHistory } = useDonor();
+  const { notDonor, donor, allRequestsCount, donations, historyLoading, historyError, reloadHistory } =
+    useDonor();
+  if (notDonor) return <NotDonorState />;
 
   const hasDonations = !historyError && !historyLoading && donations.length > 0;
   const isResting = donor !== null && new Date(donor.eligibleFrom) > new Date();

@@ -1,9 +1,9 @@
 /*  الـ Provider بتاع صفحات المتبرع التلاتة: بيجيب الداتا من الـ backend ويوزعها على الصفحات بالـ Context.
     الدوال اللي بتكلم الـ backend موجودة في donorApi.js.
-    donorData.js لسه موجود كمرجع لشكل البيانات، بس مبقاش بيتستخدم خالص. */
-import { useEffect, useState } from "react";
-import { useAuth } from "@/context/AuthContext";
-import { DonorContext } from "./DonorContext";
+*/
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { DonorContext } from './DonorContext';
 import {
   askForManualReview,
   changeAvailability,
@@ -12,13 +12,13 @@ import {
   getHospitals,
   getNearbyRequests,
   uploadCertificate,
-} from "./donorApi";
+} from './donorApi';
 
 export default function DonorProvider({ children }) {
   // مين عامل login؟ مش هنكلم /api/donor غير لو هو متبرع
   const { user, loading: authLoading, invalidateSession } = useAuth();
-  const isDonor = !authLoading && Boolean(user?.roles?.includes("donor"));
-  // حساب مش متبرع (صاحب طلب بس مثلاً): الصفحات تعرض رسالة الخطأ بدل "جارٍ التحميل" على طول
+  const isDonor = !authLoading && Boolean(user?.roles?.includes('donor'));
+  // حساب مش متبرع (صاحب طلب بس مثلاً): الصفحات تعرض NotDonorState بدل "جارٍ التحميل" على طول
   const notDonor = !authLoading && !isDonor;
 
   //  (أ) بيانات المتبرع (كارت المتبرع + مفتاح الاستقبال)
@@ -28,7 +28,7 @@ export default function DonorProvider({ children }) {
 
   //  (ب) الطلبات القريبة (صفحة الطلبات + العداد اللي في قايمة حسابي)
   const [requests, setRequests] = useState([]);
-  const [selectedFilter, setSelectedFilter] = useState("all");
+  const [selectedFilter, setSelectedFilter] = useState('all');
   const [allRequestsCount, setAllRequestsCount] = useState(null);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [requestsError, setRequestsError] = useState(false);
@@ -75,7 +75,7 @@ export default function DonorProvider({ children }) {
         setRequests(requestsList);
         setLastUpdate(new Date());
         setRequestsLoading(false);
-        if (selectedFilter === "all") setAllRequestsCount(requestsList.length);
+        if (selectedFilter === 'all') setAllRequestsCount(requestsList.length);
       })
       .catch((error) => {
         if (isCancelled) return;
@@ -133,34 +133,35 @@ export default function DonorProvider({ children }) {
   function reloadRequests() {
     setRequestsLoading(true);
     setRequestsError(false);
-    setRequestsReloadCount(requestsReloadCount + 1);
-    if (!donor) setProfileReloadCount(profileReloadCount + 1); // لو الكارت كمان فشل نجربه تاني
+    setRequestsReloadCount((count) => count + 1);
+    if (!donor) setProfileReloadCount((count) => count + 1); // لو الكارت كمان فشل نجربه تاني
   }
 
   // زرار "إعادة المحاولة" في السجل
   function reloadHistory() {
     setHistoryLoading(true);
     setHistoryError(false);
-    setHistoryReloadCount(historyReloadCount + 1);
+    setHistoryReloadCount((count) => count + 1);
   }
 
   // رفع الشهادة: بترجع رد الـ backend زي ما هو { paperId, status, extracted, problems }
   // وبعدها نحدّث الكارت عشان علامة الثقة تتغير
   async function sendCertificate(formValues) {
     const result = await uploadCertificate(formValues);
-    setProfileReloadCount(profileReloadCount + 1);
+    setProfileReloadCount((count) => count + 1);
     return result;
   }
 
   // طلب مراجعة يدوية لشهادة معينة (CertificatePage بيبعت result.paperId)
   async function requestManualReview(paperId) {
     const result = await askForManualReview(paperId);
-    setProfileReloadCount(profileReloadCount + 1);
+    setProfileReloadCount((count) => count + 1);
     return result;
   }
 
   // كل اللي الصفحات تحتاجه بيتحط في object واحد (نفس الأسماء القديمة)
   const value = {
+    notDonor,
     donor,
     toggleAvailability,
 
@@ -169,22 +170,20 @@ export default function DonorProvider({ children }) {
     changeFilter,
     allRequestsCount,
     requestsLoading,
-    requestsError: requestsError || notDonor,
+    requestsError,
     lastUpdate,
     reloadRequests,
 
     hospitals,
-    hospitalsError: hospitalsError || notDonor,
+    hospitalsError,
     sendCertificate,
     requestManualReview,
 
     donations,
     historyLoading,
-    historyError: historyError || notDonor,
+    historyError,
     reloadHistory,
   };
 
-  return (
-    <DonorContext.Provider value={value}>{children}</DonorContext.Provider>
-  );
+  return <DonorContext.Provider value={value}>{children}</DonorContext.Provider>;
 }
