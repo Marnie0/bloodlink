@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getRequestProgress } from './requesterData';
+import { getRequestProgress } from '@/lib/requestsApi';
 
 const REFRESH_MS = 30_000; // تحديث كل 30 ثانية لحد ما نبقى عندنا تحديث لحظي
 

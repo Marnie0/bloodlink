@@ -21,10 +21,10 @@ export default function ServiceInfoCard() {
         <Section title="المستندات المطلوبة">
           <ol className="list-decimal ps-5">
             <li>ورقة طلب دم أو تقرير من المستشفى، عليها الختم.</li>
-            <li>رقم هاتف صاحب الطلب.</li>
+            <li>حساب مسجّل برقم هاتفك، ولا يراه إلا المتبرع الذي يوافق.</li>
           </ol>
         </Section>
-        <Section title="مدة الخدمة">فوري للفحص الآلي · حتى ساعتين لتأكيد المستشفى الشريك.</Section>
+        <Section title="مراجعة الورقة">يراجعها شخص، لا فحص آلي. يظهر الطلب للمتبرعين بعد قبولها.</Section>
         <Section title="رسوم الخدمة">
           <b className="text-ok">مجانًا</b> · ممنوع أي مقابل مادي.
         </Section>

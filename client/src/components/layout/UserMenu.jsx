@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Hospital, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useDismiss } from '@/lib/useDismiss';
 
 const ROLE_LABELS = {
   donor: 'متبرع',
@@ -24,27 +26,8 @@ export default function UserMenu() {
   const wrapperRef = useRef(null);
   const buttonRef = useRef(null);
 
-  // While the menu is open: close it on a click outside, or on Escape
-  useEffect(() => {
-    if (!open) return;
-
-    function handleClick(e) {
-      if (!wrapperRef.current.contains(e.target)) setOpen(false);
-    }
-    function handleKey(e) {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        buttonRef.current.focus();
-      }
-    }
-
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, wrapperRef, buttonRef);
 
   const roles = user.roles.map((role) => ROLE_LABELS[role] ?? role).join(' · ');
 
@@ -55,16 +38,21 @@ export default function UserMenu() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-controls="user-menu"
+        aria-controls={open ? 'user-menu' : undefined}
         className="border-line hover:border-ink-3 bg-surface flex items-center gap-2 rounded-full border p-0.75 text-[0.82rem] leading-tight sm:ps-3"
       >
         <span className="hidden text-start sm:block">
           <span className="text-ink block font-semibold">{user.name}</span>
           <small className="text-ink-3">
-            {roles} ·{' '}
-            <span dir="ltr" className="font-semibold tabular-nums">
-              {user.id}
-            </span>
+            {roles}
+            {user.memberCode && (
+              <>
+                {' · '}
+                <span dir="ltr" className="font-semibold tabular-nums">
+                  {user.memberCode}
+                </span>
+              </>
+            )}
           </small>
         </span>
         <span
@@ -85,6 +73,17 @@ export default function UserMenu() {
             <p className="text-ink font-semibold">{user.name}</p>
             <p className="text-tiny text-ink-3">{roles}</p>
           </div>
+          {/* Phones have no hospital tab in the bottom bar, so staff reach their portal from here */}
+          {user.roles.includes('hospital') && (
+            <Link
+              to="/hospital"
+              onClick={close}
+              className="text-ink hover:bg-surface-2 rounded-field flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-semibold"
+            >
+              <Hospital className="size-4" aria-hidden="true" />
+              بوابة المستشفى
+            </Link>
+          )}
           <button
             type="button"
             onClick={logout}

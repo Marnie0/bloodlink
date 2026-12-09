@@ -1,6 +1,5 @@
-import { Link } from 'react-router-dom';
 import { Phone, Users } from 'lucide-react';
-import TrustBadge from './TrustBadge';
+import BloodTypeChip from '@/components/ui/BloodTypeChip';
 import { formatDateTime, formatPhone } from '../requesterFormat';
 
 function initials(name) {
@@ -13,7 +12,7 @@ function initials(name) {
 
 // متبرع واحد وافق. الأرقام بتظهر لهؤلاء بس (FR-17).
 function ContactCard({ pledge }) {
-  const { donor, distanceKm, acceptedAt, phone } = pledge;
+  const { donor, acceptedAt, phone, status } = pledge;
   return (
     <li className="bg-surface-2 rounded-tile flex flex-wrap items-center gap-3 p-3">
       <span
@@ -25,26 +24,29 @@ function ContactCard({ pledge }) {
       <div className="min-w-0 grow basis-48">
         <b className="block text-[0.88rem]">{donor.name}</b>
         <span className="text-tiny text-ink-2 flex flex-wrap items-center gap-1.5">
-          وافق {formatDateTime(acceptedAt)} · {distanceKm} كم
-          <TrustBadge level={donor.trust} />
+          {status === 'donated' ? '✓ تبرّع' : `وافق ${formatDateTime(acceptedAt)}`}
+          <BloodTypeChip type={donor.bloodType} />
         </span>
       </div>
-      <a
-        href={`tel:${phone}`}
-        aria-label={`اتصال بـ ${donor.name}، ${formatPhone(phone)}`}
-        className="border-line bg-surface text-teal-ink hover:border-ink-3 rounded-field ms-auto flex items-center gap-2 border px-3 py-1.5 text-[0.85rem] font-semibold"
-      >
-        <Phone className="size-4" aria-hidden="true" />
-        <span dir="ltr" className="tabular-nums">
-          {formatPhone(phone)}
-        </span>
-      </a>
+      {phone && (
+        <a
+          href={`tel:${phone}`}
+          aria-label={`اتصال بـ ${donor.name}، ${formatPhone(phone)}`}
+          className="border-line bg-surface text-teal-ink hover:border-ink-3 rounded-field ms-auto flex items-center gap-2 border px-3 py-1.5 text-[0.85rem] font-semibold"
+        >
+          <Phone className="size-4" aria-hidden="true" />
+          <span dir="ltr" className="tabular-nums">
+            {formatPhone(phone)}
+          </span>
+        </a>
+      )}
     </li>
   );
 }
 
-export default function DonorPledgeList({ requestId, pledges, needed }) {
-  const waiting = Math.max(0, needed - pledges.length);
+export default function DonorPledgeList({ pledges, needed, open }) {
+  // empty places only while the request still takes donors
+  const waiting = open ? Math.max(0, needed - pledges.length) : 0;
   return (
     <section className="bg-surface border-line rounded-card shadow-card mt-4 border">
       <div className="border-line-2 flex flex-wrap items-center justify-between gap-2 border-b px-4.5 py-3.5">
@@ -64,14 +66,17 @@ export default function DonorPledgeList({ requestId, pledges, needed }) {
           </span>
           <h3 className="font-bold">لم يوافق أحد بعد</h3>
           <p className="text-ink-2 mx-auto mt-1 max-w-sm text-[0.88rem]">
-            عادةً يوافق أول متبرع خلال ساعة. ستظهر الموافقات هنا تلقائيًا.
+            {open ? 'ستظهر الموافقات هنا تلقائيًا، مع رقم كل متبرع يوافق.' : 'لم يوافق أحد على هذا الطلب.'}
           </p>
-          <Link
-            to={`/requests/${requestId}/confirm`}
-            className="border-line hover:border-ink-3 rounded-field mt-4 inline-block border px-4 py-2 text-[0.88rem] font-semibold"
-          >
-            مشاركة الطلب
-          </Link>
+          {/* بينزل لكارت المشاركة في نفس الصفحة */}
+          {open && (
+            <a
+              href="#share"
+              className="border-line hover:border-ink-3 rounded-field mt-4 inline-block border px-4 py-2 text-[0.88rem] font-semibold"
+            >
+              مشاركة الطلب
+            </a>
+          )}
         </div>
       ) : (
         <ul className="grid gap-2.5 p-4.5">

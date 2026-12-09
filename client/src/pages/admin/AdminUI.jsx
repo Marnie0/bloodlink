@@ -2,6 +2,8 @@ import { adminClasses as ui, toneClasses as tones } from './adminClasses';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, FileSearch, Search, X } from 'lucide-react';
 import { formatDate, formatNumber, statusLabels, statusTones } from './adminData';
+import { useAdminQuery } from './useAdminQuery';
+import { useAdmin } from './AdminContext';
 
 export function Badge({ status, tone, children }) {
   return (
@@ -38,6 +40,7 @@ export function Filters({ query, onQuery, placeholder, status, onStatus, options
         <Search size={18} />
         <input
           type="search"
+          maxLength={200}
           aria-label={placeholder}
           placeholder={placeholder}
           value={query}
@@ -60,10 +63,14 @@ export function Filters({ query, onQuery, placeholder, status, onStatus, options
     </div>
   );
 }
-export function DataTable({ rows, columns, caption, page, onPage, pageSize = 5, onRowClick }) {
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const current = Math.min(page, pages);
-  const start = (current - 1) * pageSize;
+export function DataTable({ rows, columns, caption, onPage, pagination, onRowClick }) {
+  const pages = Math.max(1, pagination.totalPages);
+  const current = pagination.page;
+  const start = (current - 1) * pagination.limit;
+  const visiblePages = Array.from(
+    { length: Math.min(5, pages) },
+    (_, i) => Math.min(Math.max(1, current - 2), Math.max(1, pages - 4)) + i,
+  );
   return (
     <>
       <div className={ui.tableWrap}>
@@ -79,7 +86,7 @@ export function DataTable({ rows, columns, caption, page, onPage, pageSize = 5, 
             </tr>
           </thead>
           <tbody className={ui.tableBody}>
-            {rows.slice(start, start + pageSize).map((row) => (
+            {rows.map((row) => (
               <tr
                 key={row.id}
                 className={`${ui.tableRow} ${onRowClick ? ui.clickableRow : ''}`}
@@ -113,7 +120,7 @@ export function DataTable({ rows, columns, caption, page, onPage, pageSize = 5, 
       <div className={ui.pagination}>
         <span>
           {rows.length
-            ? `عرض ${formatNumber(start + 1)}–${formatNumber(Math.min(start + pageSize, rows.length))} من ${formatNumber(rows.length)} سجل`
+            ? `عرض ${formatNumber(start + 1)}–${formatNumber(Math.min(start + rows.length, pagination.total))} من ${formatNumber(pagination.total)} سجل`
             : 'لا توجد سجلات'}
         </span>
         <div>
@@ -125,15 +132,15 @@ export function DataTable({ rows, columns, caption, page, onPage, pageSize = 5, 
           >
             <ChevronRight size={16} />
           </button>
-          {Array.from({ length: pages }, (_, index) => (
+          {visiblePages.map((number) => (
             <button
               className={ui.pageBtn}
-              key={index}
-              aria-label={`صفحة ${index + 1}`}
-              aria-current={current === index + 1 ? 'page' : undefined}
-              onClick={() => onPage(index + 1)}
+              key={number}
+              aria-label={`صفحة ${number}`}
+              aria-current={current === number ? 'page' : undefined}
+              onClick={() => onPage(number)}
             >
-              {formatNumber(index + 1)}
+              {formatNumber(number)}
             </button>
           ))}
           <button
@@ -149,7 +156,7 @@ export function DataTable({ rows, columns, caption, page, onPage, pageSize = 5, 
     </>
   );
 }
-export function Modal({ title, subtitle, children, onClose, wide = false }) {
+export function Modal({ title, subtitle, children, onClose, wide = false, busy = false }) {
   const dialog = useRef(null);
   const heading = useRef(null);
   useEffect(() => {
@@ -169,9 +176,12 @@ export function Modal({ title, subtitle, children, onClose, wide = false }) {
       ref={dialog}
       className={`${ui.modal} ${wide ? ui.modalWide : ui.modalWidth}`}
       aria-labelledby="bl-admin-dialog-title"
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (!busy && event.target === event.currentTarget) {
           const bounds = event.currentTarget.getBoundingClientRect();
           if (
             event.clientX < bounds.left ||
@@ -190,7 +200,7 @@ export function Modal({ title, subtitle, children, onClose, wide = false }) {
           </h2>
           {subtitle && <p>{subtitle}</p>}
         </div>
-        <button type="button" className={ui.iconBtn} aria-label="إغلاق" onClick={onClose}>
+        <button type="button" className={ui.iconBtn} aria-label="إغلاق" disabled={busy} onClick={onClose}>
           <X size={20} />
         </button>
       </div>
@@ -204,16 +214,32 @@ export function DecisionForm({
   noteLabel = 'ملاحظات المراجعة',
   noteHint = 'اكتب سبب القرار بوضوح ليظهر في سجل المراجعة.',
   onCancel,
+  onRefresh,
 }) {
   const [action, setAction] = useState(options[0].value);
   const [note, setNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const lock = useRef(false);
   const selected = options.find((option) => option.value === action);
   return (
     <form
       className={ui.decision}
-      onSubmit={(event) => {
+      aria-busy={submitting}
+      onSubmit={async (event) => {
         event.preventDefault();
-        if (note.trim().length >= 5) onSubmit(action, note.trim());
+        if (lock.current || note.trim().length < 5 || note.trim().length > 2000) return;
+        lock.current = true;
+        setSubmitting(true);
+        setError(null);
+        try {
+          await onSubmit(action, note.trim());
+        } catch (cause) {
+          setError(cause);
+        } finally {
+          lock.current = false;
+          setSubmitting(false);
+        }
       }}
     >
       <h3>قرار المراجعة</h3>
@@ -221,6 +247,7 @@ export function DecisionForm({
         {options.map((option) => (
           <label className={`${ui.choice} ${action === option.value ? ui.selected : ''}`} key={option.value}>
             <input
+              disabled={submitting}
               type="radio"
               name="decision"
               value={option.value}
@@ -236,7 +263,8 @@ export function DecisionForm({
         <textarea
           required
           minLength={5}
-          maxLength={600}
+          maxLength={2000}
+          disabled={submitting}
           value={note}
           onChange={(event) => setNote(event.target.value)}
           placeholder="اكتب السبب هنا…"
@@ -247,16 +275,22 @@ export function DecisionForm({
       <p id="bl-admin-note-hint" className={ui.hint}>
         {noteHint} خمسة أحرف على الأقل.
       </p>
+      {error && <ErrorState error={error} onRetry={onRefresh} retryLabel="تحديث التفاصيل" />}
       <div className={ui.actions}>
         <button
           type="submit"
           className={`${ui.btn} ${['banned', 'rejected'].includes(action) ? ui.btnDanger : ui.btnPrimary}`}
-          disabled={note.trim().length < 5}
+          disabled={submitting || note.trim().length < 5 || note.trim().length > 2000}
         >
           <Check size={17} />
-          {selected.confirm || 'تأكيد القرار'}
+          {submitting ? 'جاري حفظ القرار…' : selected.confirm || 'تأكيد القرار'}
         </button>
-        <button type="button" className={`${ui.btn} ${ui.btnOutline}`} onClick={onCancel}>
+        <button
+          type="button"
+          className={`${ui.btn} ${ui.btnOutline}`}
+          disabled={submitting}
+          onClick={onCancel}
+        >
           إلغاء
         </button>
       </div>
@@ -269,7 +303,7 @@ export function Details({ items }) {
       {items.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>
-          <dd>{value}</dd>
+          <dd>{value || 'غير متاح'}</dd>
         </div>
       ))}
     </dl>
@@ -284,62 +318,112 @@ export function ReviewNote({ item }) {
     </div>
   );
 }
-export function SampleDocument({ item, hospital = false }) {
+export function DocumentPreview({ item }) {
+  const [failed, setFailed] = useState(false);
+  let url;
+  try {
+    const parsed = new URL(item.documentUrl);
+    if (['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password)
+      url = parsed.href;
+  } catch {
+    /* Missing or unsupported document URL: show an honest empty state. */
+  }
+  const pdf = url && /\.pdf(?:$|[?#])/i.test(url);
   return (
     <div className={ui.documentArea}>
       <div className={ui.documentLabel}>
-        <span>معاينة المستند</span>
-        <Badge tone="neutral">نموذج تجريبي</Badge>
+        <span>معاينة المستند المرفوع</span>
+        {url && (
+          <a href={url} target="_blank" rel="noopener noreferrer" className={ui.textLink}>
+            فتح المستند
+          </a>
+        )}
       </div>
-      <article className={ui.document} aria-label="نموذج مستند تجريبي">
-        <div className={ui.documentWatermark}>عينة تجريبية</div>
-        <div className={ui.documentBrand}>
-          {hospital ? item.name : item.hospital}
-          <small>{item.area}</small>
-        </div>
-        <div className={ui.documentRule} />
-        <h3>
-          {hospital
-            ? 'طلب انضمام مستشفى شريك'
-            : item.type === 'طلب دم'
-              ? 'نموذج طلب وحدات دم'
-              : 'شهادة تحديد فصيلة الدم'}
-        </h3>
-        <Details
-          items={
-            hospital
-              ? [
-                  ['اسم المنشأة', item.name],
-                  ['رقم الترخيص التجريبي', item.license],
-                  ['المسؤول', item.contact],
-                  ['تاريخ الطلب', formatDate(item.date)],
-                ]
-              : [
-                  ['الاسم', item.name],
-                  ['الرقم المرجعي', <bdi key="ref">{item.id}</bdi>],
-                  ['فصيلة الدم', <bdi key="blood">{item.blood}</bdi>],
-                  ...(item.units ? [['عدد الوحدات', formatNumber(item.units)]] : []),
-                  ['تاريخ الإصدار', formatDate(item.date)],
-                ]
-          }
+      {!url ? (
+        <EmptyState title="المستند غير متاح" text="لم يوفّر الخادم رابطًا صالحًا لهذا المستند." />
+      ) : pdf ? (
+        <>
+          <iframe
+            title="معاينة المستند المرفوع"
+            src={url}
+            sandbox=""
+            className="border-line bg-surface h-[480px] w-full rounded-lg border max-[600px]:h-[360px]"
+          />
+          <p className={ui.hint}>إذا لم تظهر المعاينة، استخدم «فتح المستند».</p>
+        </>
+      ) : failed ? (
+        <EmptyState
+          title="تعذّرت معاينة المستند"
+          text="استخدم رابط فتح المستند للتحقق منه؛ لا تعتمد الورقة قبل مراجعتها."
         />
-        <div className={ui.documentSign}>
-          <span>
-            توقيع المسؤول
-            <br />
-            <i>ــــــــــــــــــــ</i>
-          </span>
-          <span className={ui.stamp}>
-            نموذج
-            <br />
-            غير رسمي
-          </span>
-        </div>
-        <p className={ui.documentFoot}>مستند توضيحي للواجهة فقط · ليس مستندًا طبيًا أو ترخيصًا حقيقيًا</p>
-      </article>
+      ) : (
+        <img
+          src={url}
+          alt="المستند المرفوع للمراجعة"
+          onError={() => setFailed(true)}
+          className="max-h-[600px] w-full rounded-lg object-contain"
+        />
+      )}
     </div>
   );
 }
+
+export function LoadingState() {
+  return (
+    <div
+      role="status"
+      aria-label="جاري تحميل البيانات"
+      className="text-ink-3 flex min-h-48 items-center justify-center gap-3 p-6"
+    >
+      <span className="loading loading-spinner loading-sm" />
+      جاري تحميل البيانات…
+    </div>
+  );
+}
+
+export function ErrorState({ error, onRetry, retryLabel = 'إعادة المحاولة' }) {
+  return (
+    <div
+      role="alert"
+      className="border-crimson/25 bg-crimson-lt text-crimson-ink my-3 rounded-xl border p-4 text-sm"
+    >
+      <p>{error.message}</p>
+      {error.details && (
+        <p className="mt-2 text-xs break-words" dir="auto">
+          {error.details}
+        </p>
+      )}
+      {onRetry && (
+        <button type="button" className={`${ui.btn} ${ui.btnOutline} ${ui.btnSmall} mt-3`} onClick={onRetry}>
+          {retryLabel}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function QueryState({ query, children }) {
+  if (query.loading) return <LoadingState />;
+  if (query.error) return <ErrorState error={query.error} onRetry={query.refresh} />;
+  return query.data ? children : null;
+}
+
+export function RecordDialog({ resource, id, title, wide = false, onClose, children }) {
+  const record = useAdminQuery(resource, { id });
+  const { pending } = useAdmin();
+  return (
+    <Modal
+      title={title}
+      subtitle={record.data?.reference || id}
+      wide={wide}
+      onClose={onClose}
+      busy={pending.includes(`${resource}:${id}`)}
+    >
+      <QueryState query={record}>{record.data && children(record.data, record.refresh)}</QueryState>
+    </Modal>
+  );
+}
+
 export function ReviewButton({ onClick, children = 'مراجعة' }) {
   return (
     <button
