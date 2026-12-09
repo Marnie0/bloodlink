@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Droplet, Hospital, Search, UserPlus } from 'lucide-react';
+import { ClipboardList, Droplet, Hospital, MapPin, Search, UserPlus } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { arNum } from './homeFormat';
-import { urgentRequests } from './homeData';
 import { usePublicStats } from './usePublicStats';
+import { useUrgentRequests } from './useUrgentRequests';
 import HomeHero from './components/HomeHero';
 import HowItWorks from './components/HowItWorks';
 import PageFeedback from './components/PageFeedback';
@@ -21,9 +22,51 @@ function focusLookup(event) {
   document.getElementById('ref')?.focus();
 }
 
+// SRV-02 depends on who is looking: guests sign up, donors see nearby requests,
+// hospital staff go to their portal, everyone else to their own requests
+function accountTile(user) {
+  if (!user)
+    return {
+      to: '/signup',
+      icon: UserPlus,
+      title: 'تسجيل متبرع',
+      text: 'أنشئ حساباً وارفع شهادة فصيلة الدم.',
+      meta: '١٠ دقائق · مجاناً',
+      cta: 'ابدأ',
+    };
+  if (user.roles.includes('donor'))
+    return {
+      to: '/donor/requests',
+      icon: MapPin,
+      title: 'الطلبات القريبة',
+      text: 'طلبات نشطة قريبة منك تناسب فصيلتك.',
+      meta: 'لحسابك',
+      cta: 'تصفّح',
+    };
+  if (user.roles.includes('hospital') && !user.roles.includes('requester'))
+    return {
+      to: '/hospital',
+      icon: Hospital,
+      title: 'بوابة المستشفى',
+      text: 'وصول المتبرعين اليوم والأوراق التي تنتظر التأكيد.',
+      meta: 'لحسابك',
+      cta: 'افتح',
+    };
+  return {
+    to: '/requests',
+    icon: ClipboardList,
+    title: 'طلباتي',
+    text: 'تابع حالة طلباتك والمتبرعين الذين وافقوا.',
+    meta: 'لحسابك',
+    cta: 'عرض',
+  };
+}
+
 export default function HomePage() {
+  const { user } = useAuth();
   const { hash } = useLocation();
   const stats = usePublicStats();
+  const urgent = useUrgentRequests();
 
   // Links like "/#partners" or "/#ref" (from the header search): scroll to that part,
   // and put the cursor in it if it's a field
@@ -40,7 +83,7 @@ export default function HomePage() {
 
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <div className="relative z-2 -mt-[72px] grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <UrgentCard requests={urgentRequests} />
+          <UrgentCard phase={urgent.phase} requests={urgent.requests} />
 
           <ServiceTile
             primary
@@ -52,15 +95,7 @@ export default function HomePage() {
             meta="فوري · مجاناً"
             cta="ابدأ الخدمة"
           />
-          <ServiceTile
-            to="/signup"
-            code="SRV-02"
-            icon={UserPlus}
-            title="تسجيل متبرع"
-            text="أنشئ حساباً وارفع شهادة فصيلة الدم."
-            meta="١٠ دقائق · مجاناً"
-            cta="ابدأ"
-          />
+          <ServiceTile code="SRV-02" {...accountTile(user)} />
           <ServiceTile
             to="/"
             onClick={focusLookup}
@@ -72,11 +107,11 @@ export default function HomePage() {
             cta="استعلم"
           />
           <ServiceTile
-            to="/hospital"
+            to="/#partners"
             code="SRV-04"
             icon={Hospital}
             title="المستشفيات الشريكة"
-            text="الدليل، وبوابة الموظفين لمسح رموز الحضور."
+            text="المستشفيات التي تؤكد التبرعات على المنصة."
             meta={`${arNum(stats?.partnerHospitals)} مستشفى`}
             cta="تصفّح"
           />

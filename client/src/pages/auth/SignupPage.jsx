@@ -10,6 +10,7 @@ import Panel from '@/components/ui/Panel';
 import { useAuth } from '@/context/AuthContext';
 import { GOVERNORATES, PASSWORD_MIN, ROLES } from './signupOptions';
 import { signupErrors } from './signupRules';
+import AvatarPicker from './components/AvatarPicker';
 import BloodTypePicker from './components/BloodTypePicker';
 import LocationCard from './components/LocationCard';
 import RoleCard from './components/RoleCard';
@@ -26,6 +27,7 @@ const EMPTY = {
   governorate: '',
   area: '',
   location: null,
+  avatar: null, // a File, or null when no photo was chosen
   terms: false,
 };
 
@@ -213,6 +215,12 @@ export default function SignupPage() {
                   )}
                 </Field>
               </div>
+
+              <AvatarPicker
+                file={values.avatar}
+                onChange={(avatar) => update({ avatar })}
+                error={errors.avatar}
+              />
 
               {values.roles.includes('donor') && (
                 <BloodTypePicker

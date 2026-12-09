@@ -1,17 +1,20 @@
 import { NavLink } from 'react-router-dom';
 import clsx from 'clsx';
 import { Droplet } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 const links = [
   { to: '/', label: 'الرئيسية', end: true },
   { to: '/donor/requests', label: 'الطلبات القريبة', end: true },
   { to: '/donor/history', label: 'تبرعاتي' },
   { to: '/requests', label: 'طلباتي', end: true },
-  { to: '/hospital', label: 'بوابة المستشفى الشريك' },
+  { to: '/hospital', label: 'بوابة المستشفى الشريك', role: 'hospital' },
   { to: '/terms', label: 'شروط الاستخدام' },
 ];
 
 export default function MainNav() {
+  const { user } = useAuth();
+  const visible = links.filter((link) => !link.role || user?.roles.includes(link.role));
   return (
     <nav
       aria-label="القائمة الرئيسية"
@@ -19,7 +22,7 @@ export default function MainNav() {
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2">
         <div className="flex items-center gap-2">
-          {links.map((link) => (
+          {visible.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}

@@ -8,8 +8,16 @@ const TRUST_CHIP = {
   pending: 'بانتظار تأكيد المستشفى',
 };
 
-export default function ProgressHeader({ progress }) {
-  const { id, hospital, bloodType, neededBy, trust, status } = progress;
+// The chip for a request that no longer changes
+const CLOSED_CHIP = {
+  completed: 'مكتمل · مغلق',
+  expired: 'انتهت المهلة',
+  cancelled: 'ملغى',
+  rejected: 'لم تُقبل الورقة',
+};
+
+export default function ProgressHeader({ progress, phase }) {
+  const { id, hospital, bloodType, neededBy, trust } = progress;
   return (
     <header className="rounded-hero from-navy via-navy-2 to-teal shadow-raised hc:bg-black hc:bg-none mt-2.5 flex flex-wrap items-end justify-between gap-3 bg-linear-120 px-4 py-5 text-white sm:px-5.5">
       <div>
@@ -29,9 +37,9 @@ export default function ProgressHeader({ progress }) {
           {TRUST_CHIP[trust] ?? TRUST_CHIP.pending}
         </li>
         {/* الطلب المغلق مبقاش بيتحدث، فمنقولش "يتحدث تلقائيًا" */}
-        {status === 'completed' ? (
+        {CLOSED_CHIP[phase] ? (
           <li className="hc:border-white rounded-full border border-white/30 bg-white/15 px-2.75 py-1 text-[0.74rem] font-medium">
-            مكتمل · مغلق
+            {CLOSED_CHIP[phase]}
           </li>
         ) : (
           <li className="hc:border-white flex items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-2.75 py-1 text-[0.74rem] font-medium">

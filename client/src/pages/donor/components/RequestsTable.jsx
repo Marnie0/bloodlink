@@ -30,7 +30,7 @@ export default function RequestsTable({ requests }) {
       {/* صف لكل طلب */}
       <div className="max-md:p-3">
         {requests.map((request) => {
-          const isUrgent = request.urgency === 'urgent';
+          const isUrgent = ['urgent', 'critical'].includes(request.urgency); // critical = عاجل جداً
           const timeLeft = getTimeLeft(request.expiresAt);
           const pledgedPercent = (request.unitsPledged / request.unitsNeeded) * 100;
 
@@ -72,7 +72,14 @@ export default function RequestsTable({ requests }) {
 
               <div data-label="المسافة" className={cellClass}>
                 <div className="whitespace-nowrap">
-                  <Ltr>{request.distanceKm}</Ltr> كم
+                  {/* المسافة null = موقعك أو موقع المستشفى مش متسجل، فمش بنخمّن، وبنقول إنه في نفس المحافظة بس */}
+                  {request.distanceKm === null ? (
+                    <small className="text-ink-3">نفس المحافظة</small>
+                  ) : (
+                    <>
+                      <Ltr>{request.distanceKm}</Ltr> كم
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -106,7 +113,7 @@ export default function RequestsTable({ requests }) {
               <div data-label="الإجراء" className={cellClass}>
                 <div>
                   <Link
-                    to={`/donor/requests/${request.id}`}
+                    to={`/donor/requests/${request.requestId}` /* صفحة هاجر بتدور بالـ MongoDB id */}
                     className={buttonClass(isUrgent ? 'primary' : 'line', 'sm')}
                   >
                     عرض الطلب

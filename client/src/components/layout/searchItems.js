@@ -10,7 +10,7 @@ const SERVICES = [
   { title: 'تسجيل الدخول', to: '/login', words: 'دخول' },
   { title: 'شهادة فصيلة الدم', to: '/donor/certificate', words: 'شهادة فصيلة رفع' },
   { title: 'سجل التبرعات', to: '/donor/history', words: 'تبرعاتي سجل موعد' },
-  { title: 'بوابة المستشفى الشريك', to: '/hospital', words: 'مستشفى موظف بوابة' },
+  { title: 'بوابة المستشفى الشريك', to: '/hospital', words: 'مستشفى موظف بوابة', role: 'hospital' },
   { title: 'طلب شراكة مستشفى', to: '/hospital/join', words: 'شراكة مستشفى انضمام' },
   { title: 'شروط الاستخدام', to: '/terms', words: 'شروط أحكام قواعد' },
 ].map((item) => ({ ...item, type: 'خدمة' }));
@@ -38,11 +38,13 @@ export function normalize(text) {
 // "الشروط" should find "شروط الاستخدام": drop "ال" at the start of each typed word
 const stripAl = (word) => (word.length > 3 && word.startsWith('ال') ? word.slice(2) : word);
 
-// Every typed word must appear somewhere in the item's title or extra words
-export function searchItems(query, hospitals = [], limit = 6) {
+// Every typed word must appear somewhere in the item's title or extra words.
+// An item with a role (the staff portal) only shows for users who have that role.
+export function searchItems(query, hospitals = [], user = null, limit = 6) {
   const words = normalize(query).split(/\s+/).filter(Boolean).map(stripAl);
   if (words.length === 0) return [];
   return [...SERVICES, ...hospitals.map(hospitalItem)]
+    .filter((item) => !item.role || user?.roles.includes(item.role))
     .filter((item) => {
       const text = normalize(`${item.title} ${item.words}`);
       return words.every((word) => text.includes(word));

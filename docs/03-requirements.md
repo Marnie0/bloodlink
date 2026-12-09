@@ -6,6 +6,8 @@
 **Team:** Ibrahim Hassan Anwar, Khaled Atef Salah, Mohammed Eslam Mohammed, Hager Waleed Shaker, Zeyad Mohammed Mohammed, Marawan Hesham Tolba\
 **Deadline:** 16 Oct 2026
 
+> **Note (December 2026):** this phase was written in October, before the code. What was built, changed or moved to future features is listed in [Phase 4 §3](04-system-analysis-design.md#3-functional--non-functional-requirements-as-built).
+
 ## Contents
 
 1. [Stakeholder Analysis](#1-stakeholder-analysis)

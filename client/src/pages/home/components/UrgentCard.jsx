@@ -1,11 +1,22 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import { ChevronLeft, Heart } from 'lucide-react';
 import LiveDot from '@/components/ui/LiveDot';
 import { TRUST_LABELS } from '@/pages/donor/donorConstants';
-import { arNum, timeLeft, typeLabel } from '../homeFormat';
+import { arNum, patientsNeed, timeLeft, typeLabel } from '../homeFormat';
 
-// The big red card: the most urgent requests right now.
-export default function UrgentCard({ requests }) {
+const whiteLink =
+  'mt-4 inline-block rounded-[10px] bg-white px-3 py-1.5 text-[0.8rem] font-semibold text-[#8E0D2F]';
+
+// The big red card: the most urgent requests right now (useUrgentRequests).
+// phase: 'loading' | 'ready' | 'error'
+export default function UrgentCard({ phase, requests }) {
+  let content;
+  if (phase === 'loading') content = <UrgentSkeleton />;
+  else if (phase === 'error') content = <UrgentError />;
+  else if (requests.length === 0) content = <NoUrgent />;
+  else content = <UrgentList requests={requests} />;
+
   return (
     <article
       aria-labelledby="urgent-title"
@@ -20,42 +31,94 @@ export default function UrgentCard({ requests }) {
         <LiveDot /> مباشر · طلبات عاجلة
       </span>
 
-      {requests.length === 0 ? (
-        <div className="relative py-8 text-center">
-          <Heart className="mx-auto mb-3 size-10" aria-hidden="true" />
-          <h2 id="urgent-title" className="text-[1.1rem] font-bold text-white">
-            لا توجد طلبات عاجلة الآن
-          </h2>
-          <p className="mt-1 text-[0.88rem] text-white/90">
-            خبر جيد. سجّل كمتبرع لنُبلغك فور ظهور طلب يناسب فصيلتك قريباً منك.
-          </p>
-          <Link
-            to="/signup"
-            className="mt-4 inline-block rounded-[10px] bg-white px-3 py-1.5 text-[0.8rem] font-semibold text-[#8E0D2F]"
-          >
-            تسجيل متبرع
-          </Link>
-        </div>
-      ) : (
-        <>
-          <h2 id="urgent-title" className="relative mt-3.5 mb-1 text-[1.35rem] font-bold text-white">
-            {arNum(requests.length)} مرضى يحتاجون دماً خلال الساعات القادمة
-          </h2>
-          <ul className="relative">
-            {requests.map((request) => (
-              <li key={request.id}>
-                <UrgentRow request={request} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {content}
     </article>
   );
 }
 
+function UrgentList({ requests }) {
+  return (
+    <>
+      <h2 id="urgent-title" className="relative mt-3.5 mb-1 text-[1.35rem] font-bold text-white">
+        {patientsNeed(requests.length)} دماً خلال الساعات القادمة
+      </h2>
+      <ul className="relative">
+        {requests.map((request) => (
+          <li key={request.id}>
+            <UrgentRow request={request} />
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+// First load: three grey rows in the shape of the real ones
+function UrgentSkeleton() {
+  return (
+    <div aria-busy="true" className="relative">
+      <h2 id="urgent-title" className="mt-3.5 mb-1 text-[1.35rem] font-bold text-white">
+        الطلبات العاجلة
+      </h2>
+      <span className="sr-only">جارٍ تحميل الطلبات العاجلة…</span>
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className="mt-2.5 h-[74px] animate-pulse rounded-2xl bg-white/14 motion-reduce:animate-none"
+        />
+      ))}
+    </div>
+  );
+}
+
+function NoUrgent() {
+  const { user } = useAuth();
+  const isDonor = Boolean(user?.roles.includes('donor'));
+  return (
+    <div className="relative py-8 text-center">
+      <Heart className="mx-auto mb-3 size-10" aria-hidden="true" />
+      <h2 id="urgent-title" className="text-[1.1rem] font-bold text-white">
+        لا توجد طلبات عاجلة الآن
+      </h2>
+      <p className="mt-1 text-[0.88rem] text-white/90">
+        {isDonor
+          ? 'خبر جيد. سنُبلغك فور ظهور طلب يناسب فصيلتك قريباً منك.'
+          : user
+            ? 'خبر جيد. لا يوجد مريض يحتاج دماً بشكل عاجل الآن.'
+            : 'خبر جيد. سجّل كمتبرع لنُبلغك فور ظهور طلب يناسب فصيلتك قريباً منك.'}
+      </p>
+      {isDonor && (
+        <Link to="/donor/requests" className={whiteLink}>
+          الطلبات القريبة
+        </Link>
+      )}
+      {!user && (
+        <Link to="/signup" className={whiteLink}>
+          تسجيل متبرع
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// The rest of the page still works, so a short message is enough (no retry button)
+function UrgentError() {
+  return (
+    <div role="status" className="relative py-8 text-center">
+      <h2 id="urgent-title" className="text-[1.1rem] font-bold text-white">
+        تعذّر تحميل الطلبات العاجلة الآن
+      </h2>
+      <p className="mt-1 text-[0.88rem] text-white/90">حدّث الصفحة بعد قليل، أو تصفّح الطلبات القريبة منك.</p>
+      <Link to="/donor/requests" className={whiteLink}>
+        الطلبات القريبة
+      </Link>
+    </div>
+  );
+}
+
 function UrgentRow({ request }) {
-  const { id, bloodType, hospital, area, unitsNeeded, unitsPledged, hoursLeft, trust } = request;
+  const { id, bloodType, hospital, area, unitsNeeded, unitsPledged, neededBy, trust } = request;
 
   return (
     <Link
@@ -73,8 +136,8 @@ function UrgentRow({ request }) {
           {hospital} · {area}
         </b>
         <span className="text-[0.78rem] text-white/92">
-          {arNum(unitsPledged)} من {arNum(unitsNeeded)} وحدات · {timeLeft(hoursLeft)} ·{' '}
-          {trust === 'verified' ? 'طلب موثّق' : TRUST_LABELS[trust].full}
+          {arNum(unitsPledged)} من {arNum(unitsNeeded)} وحدات · {timeLeft(neededBy)} ·{' '}
+          {trust === 'verified' ? 'طلب موثّق' : TRUST_LABELS[trust]?.full}
         </span>
         <span dir="ltr" className="block text-end text-[0.7rem] font-medium text-white/85">
           {id}

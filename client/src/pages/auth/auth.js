@@ -7,6 +7,9 @@ const MESSAGES = {
   invalid: 'بعض البيانات غير صحيحة. الرجاء مراجعة الحقول والمحاولة مرة أخرى.',
   blocked: 'هذا الحساب موقوف حالياً. الرجاء التواصل مع فريق الدعم.',
   tooMany: 'محاولات كثيرة. الرجاء المحاولة مرة أخرى بعد 15 دقيقة.',
+  avatarSize: 'حجم الصورة الشخصية أكبر من 2 ميجابايت. اختر صورة أصغر.',
+  avatarType: 'الصورة الشخصية يجب أن تكون JPG أو PNG سليمة. اختر صورة أخرى.',
+  avatarUpload: 'تعذّر رفع الصورة الشخصية. حاول مرة أخرى، أو أزل الصورة وأنشئ الحساب بدونها.',
   other: 'حدث خطأ غير متوقع. الرجاء المحاولة لاحقاً.',
 };
 
@@ -17,24 +20,37 @@ function fail(status, message) {
 }
 
 export async function signupRequest(values) {
-  const { response, data } = await request('/auth/register', {
-    method: 'POST',
-    body: {
-      name: values.name.trim(),
-      email: values.email.trim().toLowerCase(),
-      phone: values.phone.replace(/[\s-]/g, ''),
-      password: values.password,
-      roles: values.roles,
-      bloodType: values.roles.includes('donor') ? values.bloodType : undefined,
-      governorate: values.governorate,
-      area: values.area,
-      terms: values.terms === true,
-    },
-  });
+  const fields = {
+    name: values.name.trim(),
+    email: values.email.trim().toLowerCase(),
+    phone: values.phone.replace(/[\s-]/g, ''),
+    password: values.password,
+    roles: values.roles,
+    bloodType: values.roles.includes('donor') ? values.bloodType : undefined,
+    governorate: values.governorate,
+    area: values.area,
+    location: values.location ?? undefined,
+    terms: values.terms === true,
+  };
+
+  // With a photo: multipart, the file in "avatar" and the fields as JSON text in "data"
+  // (a form can only send text, and the server needs roles as a list and terms as true).
+  let body = fields;
+  if (values.avatar) {
+    body = new FormData();
+    body.append('data', JSON.stringify(fields));
+    body.append('avatar', values.avatar);
+  }
+
+  const { response, data } = await request('/auth/register', { method: 'POST', body });
 
   if (!response.ok) {
     if (response.status === 409) fail(409, MESSAGES.duplicate);
     if (response.status === 400) fail(400, MESSAGES.invalid);
+    if (response.status === 413) fail(413, MESSAGES.avatarSize);
+    if (response.status === 415) fail(415, MESSAGES.avatarType);
+    if (response.status === 429) fail(429, MESSAGES.tooMany);
+    if (response.status === 502) fail(502, MESSAGES.avatarUpload);
     fail(response.status, MESSAGES.other);
   }
 

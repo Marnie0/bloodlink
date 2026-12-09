@@ -2,14 +2,16 @@
 const API_BASE = (import.meta.env.VITE_SESSION_API_BASE_URL || '/api').replace(/\/$/, '');
 
 export async function request(path, { method = 'GET', body, signal } = {}) {
+  // A FormData body (a file upload) goes as it is: the browser sets its multipart Content-Type
+  const isForm = body instanceof FormData;
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: 'include',
       signal,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || isForm ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch (cause) {
     if (cause.name === 'AbortError') throw cause;

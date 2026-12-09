@@ -52,13 +52,13 @@ export default function HistoryTable({ donations }) {
               </div>
             </div>
 
-            {/* كيف اتأكد التبرع: مسح QR في المستشفى، أو تأكيد ذاتي */}
+            {/* كيف اتأكد التبرع: المستشفى الشريك سجّله (بالـ QR أو بالكود)، أو تأكيد ذاتي */}
             <div data-label="كيف تأكّد" className={cellClass}>
               <div>
-                {donation.confirmedBy === 'hospital_qr' ? (
+                {donation.confirmedBy === 'hospital' ? (
                   <span className={tagClass('ok')}>
                     <ShieldCheck className="size-3.5" aria-hidden="true" />
-                    مسح QR في المستشفى
+                    سجّله المستشفى
                   </span>
                 ) : (
                   <span className={tagClass('grey')}>تأكيد ذاتي من الطرفين</span>

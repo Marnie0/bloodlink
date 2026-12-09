@@ -1,15 +1,14 @@
-import { Download } from 'lucide-react';
-import Button from '@/components/ui/Button';
 import Ref from '@/components/ui/Ref';
 import Tag from '@/components/ui/Tag';
 
-export default function QrTicket({ pledge, hospitalName }) {
+// The QR picture is a placeholder for now (no real QR yet): staff type the appointment code under it.
+export default function QrTicket({ donation, hospitalName }) {
   return (
     <div className="rounded-card border-line bg-surface shadow-card min-w-0 overflow-hidden border">
       <div className="bg-urgent p-5 text-white">
         <div className="text-small flex items-center justify-between gap-2 opacity-95">
           <span>
-            رقم الموعد <Ref>{pledge.id}</Ref>
+            رقم الموعد <Ref>{donation.code}</Ref>
           </span>
           <Tag tone="glass">شريك</Tag>
         </div>
@@ -18,11 +17,11 @@ export default function QrTicket({ pledge, hospitalName }) {
       </div>
 
       <div className="border-line before:border-line before:bg-canvas after:border-line after:bg-canvas relative grid justify-items-center border-t-2 border-dashed p-[22px] before:absolute before:-start-[15px] before:-top-3.5 before:size-7 before:rounded-full before:border before:content-[''] after:absolute after:-end-[15px] after:-top-3.5 after:size-7 after:rounded-full after:border after:content-['']">
-        {/* Replace with <QRCodeSVG value={pledge.qr.token} bgColor="#fff" fgColor="#0E2A47" /> (qrcode.react).
+        {/* Later: <QRCodeSVG value={donation.code} bgColor="#fff" fgColor="#0E2A47" /> (qrcode.react).
             Keep it dark-on-white in ALL themes. Never encode personal data. */}
         <div
           role="img"
-          aria-label={`رمز QR للموعد ${pledge.id}`}
+          aria-label={`رمز الحضور للموعد ${donation.code}`}
           className="border-line aspect-square w-[210px] max-w-full rounded-[18px] border bg-white p-3"
         >
           <svg
@@ -50,20 +49,11 @@ export default function QrTicket({ pledge, hospitalName }) {
         </div>
 
         <div dir="ltr" className="font-head text-head mt-3 text-[1.05rem] font-bold tracking-widest">
-          {pledge.code}
+          {donation.code}
         </div>
         <p className="text-tiny text-ink-3 mt-1 text-center">
-          صالح حتى <Ref>{pledge.validUntilLabel}</Ref> · للمستشفيات الشريكة فقط
+          صالح حتى <Ref>{donation.validUntilLabel}</Ref> · للمستشفيات الشريكة فقط
         </p>
-
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <Button variant="navy" size="sm" icon={Download}>
-            حفظ الرمز
-          </Button>
-          <Button variant="line" size="sm">
-            إضافة للتقويم
-          </Button>
-        </div>
       </div>
     </div>
   );

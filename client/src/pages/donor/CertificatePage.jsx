@@ -12,20 +12,30 @@ import PaperCheckResult from './components/PaperCheckResult';
 import Panel from '@/components/ui/Panel';
 import SideMenu from './components/SideMenu';
 import { useDonor } from './DonorContext';
+import NotDonorState from './components/NotDonorState';
 
 export default function CertificatePage() {
   const navigate = useNavigate();
   const fileInputRef = useRef(null); // عشان نفتح اختيار الملف من زرار "رفع صورة أوضح"
 
-  const { donor, allRequestsCount, hospitals, hospitalsError, sendCertificate, requestManualReview } =
-    useDonor();
+  const {
+    notDonor,
+    donor,
+    allRequestsCount,
+    hospitals,
+    hospitalsError,
+    sendCertificate,
+    requestManualReview,
+  } = useDonor();
 
   const [selectedFile, setSelectedFile] = useState(null);
   const [result, setResult] = useState(null);
   const [uploadError, setUploadError] = useState(null);
   const [reviewStatus, setReviewStatus] = useState('idle'); // 'idle' | 'sending' | 'sent'
+  const [reviewError, setReviewError] = useState(null);
 
   const isChecking = result !== null && result.status === 'checking';
+  if (notDonor) return <NotDonorState />;
 
   async function handleFileReady({ file, hospitalId, certificateDate }) {
     const chosenHospital = hospitals.find((hospital) => hospital.id === hospitalId);
@@ -33,6 +43,7 @@ export default function CertificatePage() {
     setSelectedFile(file);
     setUploadError(null);
     setReviewStatus('idle');
+    setReviewError(null);
     setResult({ status: 'checking', hospital: chosenHospital });
 
     try {
@@ -43,20 +54,23 @@ export default function CertificatePage() {
       });
       // بنحفظ المستشفى مع النتيجة، عشان لو غيّر المستشفى بعدين النتيجة تفضل ماشية مع مستشفاها
       setResult({ ...checkResult, hospital: chosenHospital });
-    } catch {
+    } catch (error) {
       setSelectedFile(null);
       setResult(null);
-      setUploadError('تعذّر إرسال الشهادة. لم يضِع شيء، حاول مرة أخرى.');
+      // the reason from donorApi (too big, wrong file, session over…), so the donor knows what to fix
+      setUploadError(error.message);
     }
   }
 
   async function handleRequestReview() {
     setReviewStatus('sending');
+    setReviewError(null);
     try {
-      await requestManualReview();
+      await requestManualReview(result.paperId); // رقم الشهادة اللي الـ backend رجّعه وقت الرفع
       setReviewStatus('sent');
-    } catch {
+    } catch (error) {
       setReviewStatus('idle');
+      setReviewError(error.message);
     }
   }
 
@@ -117,7 +131,7 @@ export default function CertificatePage() {
 
             {/* نتيجة الفحص (بتظهر بعد ما يختار ملف) */}
             {result && (
-              <Panel title="نتيجة فحص الشهادة" className="mt-[18px]">
+              <Panel title="حالة الشهادة" className="mt-[18px]">
                 <div className="p-[18px]">
                   <PaperCheckResult
                     result={result}
@@ -127,6 +141,11 @@ export default function CertificatePage() {
                     onReupload={() => fileInputRef.current.click()}
                     onRequestReview={handleRequestReview}
                   />
+                  {reviewError && (
+                    <p role="alert" className="text-crimson-ink mt-3 text-[0.86rem] font-medium">
+                      {reviewError}
+                    </p>
+                  )}
                 </div>
               </Panel>
             )}

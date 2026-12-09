@@ -32,7 +32,7 @@ export default function CertificateForm({
     const missingDate = !certificateDate;
     const missingConsent = !hasConsent;
     setDateError(missingDate ? 'أدخل تاريخ الشهادة أولاً.' : null);
-    setConsentError(missingConsent ? 'وافق على الفحص الآلي للشهادة قبل اختيار الملف.' : null);
+    setConsentError(missingConsent ? 'وافق على مراجعة الشهادة قبل اختيار الملف.' : null);
     if (missingDate || missingConsent) return;
 
     if (!ALLOWED_FILE_TYPES.includes(file.type)) {
@@ -110,7 +110,7 @@ export default function CertificateForm({
           JPG أو PNG أو PDF، حتى <Ltr>{MAX_UPLOAD_MB}</Ltr> ميجابايت. يجب أن يظهر اسمك والفصيلة وختم المستشفى.
         </span>
 
-        {/* الموافقة على الفحص الآلي (checkbox من daisyUI) */}
+        {/* الموافقة على مراجعة الشهادة (checkbox من daisyUI) */}
         <label className="rounded-field border-line bg-surface mb-2.5 flex cursor-pointer items-start gap-2.5 border p-3 text-[0.84rem]">
           <input
             type="checkbox"
@@ -122,7 +122,8 @@ export default function CertificateForm({
               setConsentError(null);
             }}
           />
-          أوافق على فحص الشهادة آلياً لقراءة الاسم والفصيلة والتاريخ. لا تُعرض الشهادة لأي مستخدم.
+          أوافق على أن يراجع فريق BloodLink الشهادة، وأن يتحقق منها المستشفى الشريك. لا تُعرض الشهادة لأي
+          مستخدم.
         </label>
 
         {/* input الملف الحقيقي مخفي، وبنفتحه من الزراير (capture عشان الموبايل يفتح الكاميرا) */}
@@ -168,7 +169,7 @@ export default function CertificateForm({
           </div>
         )}
 
-        {/* الملف اللي اتختار + شريط الفحص (progress من daisyUI) */}
+        {/* الملف اللي اتختار + شريط الرفع (progress من daisyUI) */}
         {selectedFile && (
           <div className="rounded-tile border-line bg-surface mt-3 flex items-center gap-3 border px-3 py-2.5 text-[0.85rem]">
             <span
@@ -181,12 +182,12 @@ export default function CertificateForm({
               <b className="block truncate">{selectedFile.name}</b>
               <span className="text-ink-3 block text-[0.74rem]">
                 <Ltr>{(selectedFile.size / 1048576).toFixed(1)}</Ltr> ميجابايت ·{' '}
-                {isChecking ? 'جارٍ الفحص…' : 'تم الفحص'}
+                {isChecking ? 'جارٍ الرفع…' : 'تم الرفع'}
               </span>
               <progress
                 className="progress bg-line-2 [&::-moz-progress-bar]:bg-urgent [&::-webkit-progress-bar]:bg-line-2 [&::-webkit-progress-value]:bg-urgent mt-1.5 block h-1 w-full"
                 {...(isChecking ? {} : { value: 100, max: 100 })}
-                aria-label="تقدم الفحص"
+                aria-label="تقدم الرفع"
               />
             </div>
             {!isChecking && (

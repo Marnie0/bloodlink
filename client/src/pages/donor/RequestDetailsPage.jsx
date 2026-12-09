@@ -1,65 +1,79 @@
-
-import { useCallback, useState } from 'react';
-import { Banknote, Building2, Check, Heart, SearchX, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { Banknote, Building2, Check, Clock, Heart, HeartHandshake, SearchX, ShieldCheck } from 'lucide-react';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import PageHeader from '@/components/ui/PageHeader';
 import Ref from '@/components/ui/Ref';
 import Button from '@/components/ui/Button';
+import Notice from '@/components/ui/Notice';
 import Toast from '@/components/ui/Toast';
 import RequestSkeleton from '@/components/ui/TableSkeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
-import RequestsContext, { useRequestsData } from './RequestsContext';
+import { useAuth } from '@/context/AuthContext';
+import {
+  acceptRequest,
+  cancelDonation,
+  confirmDonation,
+  getRequest,
+  reportRequest,
+} from '@/lib/donationsApi';
+import { pageView, toDetails } from './requestDetailsModel';
+import { useDonor } from './DonorContext';
 import RequestDetails from './components/RequestDetails';
 import RequestSidebar from './components/RequestSidebar';
 import ReportSheet from './components/ReportSheet';
 import AcceptedView from './components/AcceptedView';
 import AcceptSheet from './components/AcceptSheet';
-import { useParams } from 'react-router-dom';
 
 /* ---------------- constants (not from the API) ---------------- */
-const arrivalGuides = [
-  {
-    partner: true,
-    heading: 'عند وصولك إلى المستشفى',
-    steps: [
-      { title: 'ادخل من البوابة رقم ٢', text: 'شارع مصطفى النحاس، أمام موقف السيارات.' },
-      { title: 'بنك الدم · المبنى ب · الدور الأرضي', text: 'اتبع اللافتات الحمراء.' },
-      { title: 'اعرض رمز QR وبطاقة الرقم القومي', text: 'يمسح الموظف الرمز من بوابة المستشفى ويسجّل وصولك.' },
-      {
-        title: 'الفريق الطبي يفحصك ويقرر',
-        text: 'قد يُؤجَّل التبرع لأسباب طبية، وهذا طبيعي ولن يؤثر على حسابك.',
-      },
-    ],
-  },
-  {
-    partner: false,
-    heading: 'الخطوات',
-    steps: [
-      { title: 'اتفقا على موعد داخل المستشفى', text: 'تواصل مع صاحب الطلب من الرقم الظاهر بجانبك.' },
-      { title: 'اذهب إلى بنك الدم في مستشفى الرحمة العام', text: 'المستشفى يفحصك ويقرر طبياً.' },
-      {
-        title: 'بعد التبرع اضغط «تبرعتُ بالفعل»',
-        text: 'ثم يؤكد صاحب الطلب، ويُسجَّل التبرع «بتأكيد ذاتي».',
-      },
-    ],
-  },
-];
 
-const notices = [
-  {
-    id: 'before-accept',
+// Partner hospitals can add their own steps (hospital.arrivalSteps); these are used when they haven't
+const arrivalGuide = (hospital) =>
+  hospital.partner
+    ? {
+        heading: 'عند وصولك إلى المستشفى',
+        steps: hospital.arrivalSteps.length
+          ? hospital.arrivalSteps
+          : [
+              {
+                title: `اذهب إلى بنك الدم في ${hospital.name}`,
+                text: hospital.bloodBank ?? hospital.address ?? '',
+              },
+              {
+                title: 'اعرض رمز الحضور وبطاقة الرقم القومي',
+                text: 'يسجّل الموظف وصولك برقم الموعد الظاهر تحت الرمز.',
+              },
+              {
+                title: 'الفريق الطبي يفحصك ويقرر',
+                text: 'قد يُؤجَّل التبرع لأسباب طبية، وهذا طبيعي ولن يؤثر على حسابك.',
+              },
+            ],
+      }
+    : {
+        heading: 'الخطوات',
+        steps: [
+          { title: 'اتفقا على موعد داخل المستشفى', text: 'تواصل مع صاحب الطلب من الرقم الظاهر بجانبك.' },
+          { title: `اذهب إلى بنك الدم في ${hospital.name}`, text: 'المستشفى يفحصك ويقرر طبياً.' },
+          {
+            title: 'بعد التبرع اضغط «تبرعتُ بالفعل»',
+            text: 'ثم يؤكد صاحب الطلب، ويُسجَّل التبرع «بتأكيد ذاتي».',
+          },
+        ],
+      };
+
+const notices = {
+  beforeAccept: {
     tone: 'warn',
     title: 'قبل أن توافق',
     text: 'اللقاء داخل المستشفى فقط. لا تدفع ولا تقبل أي أموال. القرار النهائي بشأن تبرعك يعود للفريق الطبي.',
   },
-  {
-    id: 'free',
+  free: {
     tone: 'err',
     title: 'التبرع مجاني تماماً',
     text: 'إذا طلب منك أحد مالاً أو عرضه عليك، أبلغنا فوراً.',
   },
-];
+};
 
 const sheetChecks = [
   { icon: Building2, text: 'سألتقي صاحب الطلب داخل المستشفى فقط' },
@@ -76,47 +90,56 @@ const reportReasons = [
 ];
 
 const breadcrumbs = [
-  { label: 'الرئيسية', href: '/' },
-  { label: 'الطلبات القريبة', href: '/donor/requests' },
+  { label: 'الرئيسية', to: '/' },
+  { label: 'الطلبات القريبة', to: '/donor/requests' },
 ];
 
-const trustChips = [
-  { level: 'verified', label: '✓ طلب موثّق' },
-  { level: 'looks_valid', label: '✦ ورقة تبدو سليمة' },
-];
+const trustChips = { verified: '✓ طلب موثّق', looks_valid: '✦ ورقة تبدو سليمة' };
 
-const statusChips = [
-  { views: ['before'], label: 'الحالة: بانتظار ردّك' },
-  { views: ['accepted'], label: 'الحالة: تمت موافقتك' },
-  { views: ['closed'], label: 'الحالة: اكتمل' },
-  { views: ['declined'], label: 'الحالة: اعتذرت' },
-];
+const statusChips = {
+  before: 'الحالة: بانتظار ردّك',
+  accepted: 'الحالة: تمت موافقتك',
+  closed: 'الحالة: مغلق',
+  declined: 'الحالة: اعتذرت',
+  finished: 'الحالة: سُجّلت النتيجة',
+};
 
-const emptyStates = [
-  {
-    view: 'closed',
+// Full-page messages instead of the request card
+const endStates = {
+  closed: {
     icon: Check,
-    title: 'اكتمل هذا الطلب، شكراً لاهتمامك',
+    title: 'هذا الطلب لم يعد يحتاج متبرعين',
     text: 'وافق العدد المطلوب من المتبرعين، أو انتهت مدة الطلب. لن تُطلب منك أي خطوة.',
   },
-  {
-    view: 'declined',
+  declined: {
     icon: Heart,
     title: 'شكراً لك، سجّلنا اعتذارك',
-    text: 'سنبلغ متبرعاً آخر بالطلب. يمكنك دائماً مساعدة طلب آخر قريب منك.',
+    text: 'لن تُطلب منك أي خطوة. يمكنك دائماً مساعدة طلب آخر قريب منك.',
   },
-];
+  donated: {
+    icon: HeartHandshake,
+    title: 'سُجّل تبرعك لهذا الطلب، شكراً لك',
+    text: 'تجده في سجل تبرعاتك.',
+    link: { to: '/donor/history', label: 'سجل تبرعاتي' },
+  },
+  no_show: {
+    icon: Clock,
+    title: 'أُغلقت موافقتك على هذا الطلب',
+    text: 'سُجّل أنك لم تحضر إلى المستشفى. يمكنك مساعدة طلب آخر قريب منك.',
+  },
+  deferred: {
+    icon: Clock,
+    title: 'أُغلقت موافقتك على هذا الطلب',
+    text: 'قرر الفريق الطبي تأجيل تبرعك، وهذا طبيعي ولن يؤثر على حسابك.',
+  },
+};
 
-const toastMessages = [
-  { id: 'accepted', text: 'تم تسجيل موافقتك، شكراً لك' },
-  { id: 'cancelled', text: 'أُلغيت موافقتك' },
-  { id: 'reported', text: 'وصلنا بلاغك، سيراجعه فريقنا' },
-];
-
-/* views that show the hospital sidebar */
-const asideViews = ['before', 'accepted', 'loading'];
-
-const say = (id) => toastMessages.find((m) => m.id === id)?.text ?? '';
+const toasts = {
+  accepted: 'تم تسجيل موافقتك، شكراً لك',
+  cancelled: 'أُلغيت موافقتك',
+  confirmed: 'سجّلنا تأكيدك. بانتظار تأكيد صاحب الطلب.',
+  reported: 'وصلنا بلاغك، سيراجعه فريقنا',
+};
 
 /* ---------------- small pieces ---------------- */
 const Chip = ({ children }) => (
@@ -129,129 +152,212 @@ const Shell = ({ children }) => (
   <div className="mx-auto w-full max-w-[1240px] px-4 py-10 md:px-6">{children}</div>
 );
 
+const BackToRequests = () => (
+  <Button as={Link} to="/donor/requests" variant="secondary" size="sm">
+    طلبات أخرى قريبة
+  </Button>
+);
+
+// Why the accept button is off, or null when the donor can accept
+function acceptBlockedReason(user, request) {
+  if (!user?.roles.includes('donor')) return 'الموافقة على الطلبات متاحة لحسابات المتبرعين فقط.';
+  if (!request.compatibleWithMe) {
+    return `فصيلة دمك (${user.bloodType ?? 'غير مسجّلة'}) غير متوافقة مع فصيلة هذا الطلب (${request.bloodType}).`;
+  }
+  return null;
+}
+
 /* ---------------- the page once the data is ready ---------------- */
-// initialView: before | accepted | loading | closed | declined | error
-function RequestDetailsView({ pledges, request, initialView }) {
-  const [view, setView] = useState(initialView);
+function RequestDetailsView({ request, baseView, user, refresh }) {
+  const { reloadRequests, reloadHistory } = useDonor();
+  const [declined, setDeclined] = useState(false);
   const [sheet, setSheet] = useState(null); // null | "accept" | "report"
-  const [submitting, setSubmitting] = useState(false);
+  const [busy, setBusy] = useState(null); // null | "accept" | "cancel" | "confirm" | "report"
+  const [sheetError, setSheetError] = useState('');
+  const [error, setError] = useState('');
   const [toast, setToast] = useState('');
   const closeToast = useCallback(() => setToast(''), []);
 
-  const { hospital } = request;
-  const pledge = pledges.find((p) => p.requestId === request.id);
-  const guide = arrivalGuides.find((g) => g.partner === hospital.partner);
-  const accepted = view === 'accepted';
-  const showAside = asideViews.includes(view);
-  const emptyState = emptyStates.find((e) => e.view === view);
+  const view = declined ? 'declined' : baseView;
+  const { hospital, donation } = request;
+  const showAside = view === 'before' || view === 'accepted';
+  const endState = view === 'finished' ? endStates[donation.status] : endStates[view];
 
-  /* handlers: swap the mock bodies for your API calls */
-  const confirmAccept = async () => {
-    setSubmitting(true);
+  // After an action: load the request again. If that fails the action still happened, so say so.
+  const reload = async (doneMessage) => {
+    // the requests list and history (Zeyad's DonorProvider) stay loaded while this page is open: refresh them too
+    reloadRequests();
+    reloadHistory();
     try {
-      await new Promise((r) => setTimeout(r, 700)); // POST /api/requests/:id/pledges
-      setSheet(null);
-      setView('accepted');
-      setToast(say('accepted'));
-    } finally {
-      setSubmitting(false);
+      await refresh();
+    } catch {
+      const outdated = 'تعذّر تحديث الصفحة. حدّثها لترى آخر حالة.';
+      setError(doneMessage ? `${doneMessage}، لكن ${outdated}` : outdated);
     }
   };
-  const decline = () => setView('declined'); // POST /api/requests/:id/decline
-  const cancelPledge = () => {
-    setView('before'); // DELETE /api/pledges/:id
-    setToast(say('cancelled'));
-  };
-  const submitReport = (payload) => {
-    console.log('report', payload); // POST /api/reports
-    setSheet(null);
-    setToast(say('reported'));
+
+  const openSheet = (name) => {
+    setSheetError('');
+    setSheet(name);
   };
 
-  const chips = [
-    trustChips.find((c) => c.level === request.trust)?.label,
-    statusChips.find((c) => c.views.includes(view))?.label,
-  ].filter(Boolean);
+  const confirmAccept = async () => {
+    setBusy('accept');
+    setSheetError('');
+    setError('');
+    try {
+      await acceptRequest(request.id);
+      setSheet(null);
+      setToast(toasts.accepted);
+      await reload('تم تسجيل موافقتك');
+    } catch (e) {
+      // the page was out of date (already accepted on another tab, or the request filled up): show the truth
+      if (e.status === 409) {
+        setSheet(null);
+        setError(e.message);
+        await reload();
+      } else {
+        setSheetError(e.message);
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
 
-  const crumbs = [
-    ...breadcrumbs,
-    {
-      label: (
-        <>
-          الطلب <Ref>{request.id}</Ref>
-        </>
-      ),
-    },
-  ];
+  const cancelPledge = async () => {
+    setBusy('cancel');
+    setError('');
+    try {
+      await cancelDonation(donation.id);
+      setToast(toasts.cancelled);
+      await reload('أُلغيت موافقتك');
+    } catch (e) {
+      setError(e.message);
+      if (e.status === 409 || e.status === 404) await reload();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const selfConfirm = async () => {
+    setBusy('confirm');
+    setError('');
+    try {
+      await confirmDonation(donation.id, 'donated');
+      setToast(toasts.confirmed);
+      await reload('سجّلنا تأكيدك');
+    } catch (e) {
+      setError(e.message);
+      if (e.status === 409) await reload();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const submitReport = async (payload) => {
+    setBusy('report');
+    setSheetError('');
+    try {
+      await reportRequest(payload);
+      setSheet(null);
+      setToast(toasts.reported);
+      return true;
+    } catch (e) {
+      // 404 here means the reports service isn't on the server yet, not that the request is missing
+      setSheetError(e.status === 404 ? 'تعذّر إرسال البلاغ الآن. حاول مرة أخرى لاحقاً.' : e.message);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const chips = [trustChips[request.trust], statusChips[view]].filter(Boolean);
 
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 md:px-6">
-      <Breadcrumb items={crumbs} />
+      <Breadcrumb
+        items={[
+          ...breadcrumbs,
+          {
+            label: (
+              <>
+                الطلب <Ref>{request.ref}</Ref>
+              </>
+            ),
+          },
+        ]}
+      />
       <PageHeader
         title={
           <>
-            طلب رقم <Ref>{request.id}</Ref>
+            طلب رقم <Ref>{request.ref}</Ref>
           </>
         }
         subtitle={`${hospital.name} · ${hospital.area} · ${hospital.partner ? 'مستشفى شريك' : 'غير شريك'}`}
-        chips={chips.length > 0 ? chips.map((label) => <Chip key={label}>{label}</Chip>) : null}
+        chips={chips.map((label) => (
+          <Chip key={label}>{label}</Chip>
+        ))}
       />
 
       <main className="pt-[22px] pb-10">
+        {error && (
+          <Notice tone="err" live title="لم يكتمل الإجراء">
+            {error}
+          </Notice>
+        )}
+
         <div className={showAside ? 'grid gap-[18px] lg:grid-cols-[minmax(0,1fr)_320px]' : 'grid'}>
           <div className="min-w-0">
             {view === 'before' && (
               <RequestDetails
                 request={request}
-                notice={notices.find((n) => n.id === 'before-accept')}
-                onAccept={() => setSheet('accept')}
-                onDecline={decline}
-                onReport={() => setSheet('report')}
+                notice={notices.beforeAccept}
+                blockedReason={acceptBlockedReason(user, request)}
+                onAccept={() => openSheet('accept')}
+                onDecline={() => setDeclined(true)}
+                onReport={() => openSheet('report')}
               />
             )}
 
-            {accepted && pledge && (
+            {view === 'accepted' && (
               <AcceptedView
                 request={request}
-                pledge={pledge}
-                guide={guide}
+                firstName={user?.name?.split(' ')[0]}
+                guide={arrivalGuide(hospital)}
+                busy={busy}
                 onCancel={cancelPledge}
-                onSelfConfirm={() => {}}
+                onSelfConfirm={selfConfirm}
               />
             )}
 
-            {view === 'loading' && <RequestSkeleton />}
-
-            {emptyState && (
-              <EmptyState
-                icon={emptyState.icon}
-                title={emptyState.title}
-                text={emptyState.text}
-                actions={
-                  <Button as="a" href="/donor/requests" variant="navy" size="sm">
-                    طلبات أخرى قريبة
-                  </Button>
-                }
-              />
-            )}
-
-            {view === 'error' && (
-              <ErrorState
-                title="تعذّر تحميل الطلب"
-                text="ربما أُلغي الطلب أو انقطع الاتصال. جرّب مرة أخرى."
-                onRetry={() => setView('before')}
-                backHref="/donor/requests"
-                backLabel="العودة للطلبات"
-              />
+            {endState && (
+              <div className="rounded-card border-line bg-surface shadow-card border">
+                <EmptyState
+                  icon={endState.icon}
+                  title={endState.title}
+                  actions={
+                    <>
+                      {endState.link && (
+                        <Button as={Link} to={endState.link.to} variant="outline" size="sm">
+                          {endState.link.label}
+                        </Button>
+                      )}
+                      <BackToRequests />
+                    </>
+                  }
+                >
+                  {endState.text}
+                </EmptyState>
+              </div>
             )}
           </div>
 
           {showAside && (
             <RequestSidebar
               hospital={hospital}
-              contact={accepted ? request.requester : null}
-              contactNote={pledge?.contactNote}
-              notice={notices.find((n) => n.id === 'free')}
+              contact={view === 'accepted' ? request.requester : null}
+              contactNote="اتصل به للاتفاق على موعد داخل المستشفى."
+              notice={notices.free}
             />
           )}
         </div>
@@ -262,14 +368,18 @@ function RequestDetailsView({ pledges, request, initialView }) {
         onClose={() => setSheet(null)}
         request={request}
         items={sheetChecks}
-        submitting={submitting}
+        submitting={busy === 'accept'}
+        error={sheetError}
         onConfirm={confirmAccept}
       />
       <ReportSheet
         open={sheet === 'report'}
         onClose={() => setSheet(null)}
         requestId={request.id}
+        requestRef={request.ref}
         reasons={reportReasons}
+        submitting={busy === 'report'}
+        error={sheetError}
         onSubmit={submitReport}
       />
       <Toast message={toast} onClose={closeToast} />
@@ -277,11 +387,42 @@ function RequestDetailsView({ pledges, request, initialView }) {
   );
 }
 
-/* ---------------- fetch states, then the view ---------------- */
-function Content({ requestId, initialView }) {
-  const { data, dataError, dataLoading, getData } = useRequestsData();
+/* ---------------- loading the request ---------------- */
+function useRequest(id) {
+  const [state, setState] = useState({ phase: 'loading', data: null, error: null });
+  const [attempt, setAttempt] = useState(0);
 
-  if (dataLoading) {
+  useEffect(() => {
+    let active = true;
+    getRequest(id).then(
+      (data) => active && setState({ phase: 'ready', data, error: null }),
+      (error) => active && setState({ phase: 'error', data: null, error }),
+    );
+    return () => {
+      active = false;
+    };
+  }, [id, attempt]);
+
+  const retry = () => {
+    setState({ phase: 'loading', data: null, error: null });
+    setAttempt((n) => n + 1);
+  };
+
+  // Load again without the skeleton (after accept / cancel / confirm). Throws if it fails.
+  const refresh = async () => {
+    const data = await getRequest(id);
+    setState({ phase: 'ready', data, error: null });
+  };
+
+  return { ...state, retry, refresh };
+}
+
+function Content({ id }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  const { phase, data, error, retry, refresh } = useRequest(id);
+
+  if (phase === 'loading') {
     return (
       <Shell>
         <RequestSkeleton />
@@ -289,52 +430,45 @@ function Content({ requestId, initialView }) {
     );
   }
 
-  if (dataError || !data) {
+  if (phase === 'error') {
+    // a wrong or old link: nothing to retry
+    if (error.status === 404 || error.status === 400) {
+      return (
+        <Shell>
+          <EmptyState icon={SearchX} tone="warn" title="لم نجد هذا الطلب" actions={<BackToRequests />}>
+            ربما أُلغي الطلب أو أن الرابط غير صحيح.
+          </EmptyState>
+        </Shell>
+      );
+    }
+    if (error.status === 401) {
+      return (
+        <Shell>
+          <ErrorState title="انتهت جلستك">
+            {error.message}{' '}
+            <Link to="/login" state={{ from: location }} className="text-teal-ink font-semibold underline">
+              تسجيل الدخول
+            </Link>
+          </ErrorState>
+        </Shell>
+      );
+    }
     return (
       <Shell>
-        <ErrorState
-          title="تعذّر تحميل الطلب"
-          text="ربما انقطع الاتصال. جرّب مرة أخرى."
-          onRetry={getData}
-          backHref="/donor/requests"
-          backLabel="العودة للطلبات"
-        />
+        <ErrorState title="تعذّر تحميل الطلب" onRetry={retry}>
+          {error.message}
+        </ErrorState>
       </Shell>
     );
   }
 
-  const request = data.requests.find((r) => r.id === requestId);
-
-  if (!request) {
-    return (
-      <Shell>
-        <EmptyState
-          icon={SearchX}
-          tone="warn"
-          title="لم نجد هذا الطلب"
-          text="ربما أُلغي الطلب أو أن الرابط غير صحيح."
-          actions={
-            <Button as="a" href="/donor/requests" variant="navy" size="sm">
-              العودة للطلبات
-            </Button>
-          }
-        />
-      </Shell>
-    );
-  }
-
-  // key resets all state when the route :id changes
-  return (
-    <RequestDetailsView key={request.id} pledges={data.pledges} request={request} initialView={initialView} />
-  );
+  const request = toDetails(data, user);
+  return <RequestDetailsView request={request} baseView={pageView(data)} user={user} refresh={refresh} />;
 }
 
-export default function RequestDetailsPage({ initialView = 'before' }) {
+// The link holds the reference code (BL-2026-000123) or the database id: the API accepts both
+export default function RequestDetailsPage() {
   const { id } = useParams();
-  return (
-    <RequestsContext>
-      <Content requestId={id} initialView={initialView} />
-    </RequestsContext>
-
-  );
+  // key: a new :id starts fresh (no state left over from the previous request)
+  return <Content key={id} id={id} />;
 }
