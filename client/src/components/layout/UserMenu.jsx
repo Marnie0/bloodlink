@@ -55,12 +55,16 @@ export default function UserMenu() {
             )}
           </small>
         </span>
-        <span
-          aria-hidden="true"
-          className="font-head from-teal to-navy grid size-9 shrink-0 place-items-center rounded-full bg-linear-135 text-[0.82rem] font-bold text-white"
-        >
-          {initials(user.name)}
-        </span>
+        {user.avatarUrl ? (
+          <img src={user.avatarUrl} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="font-head from-teal to-navy grid size-9 shrink-0 place-items-center rounded-full bg-linear-135 text-[0.82rem] font-bold text-white"
+          >
+            {initials(user.name)}
+          </span>
+        )}
         <span className="sr-only sm:hidden">حساب {user.name}</span>
       </button>
 

@@ -1,7 +1,6 @@
 import { Droplet, Heart } from 'lucide-react';
 
 // Choices for the signup form.
-// Everything except location is sent to our backend (location isn't saved on the server yet).
 
 export const ROLES = [
   { value: 'donor', label: 'متبرع', hint: 'تصلني طلبات تناسب فصيلتي', Icon: Heart },
@@ -17,3 +16,7 @@ export const GOVERNORATES = [
 ];
 
 export const PASSWORD_MIN = 8;
+
+// Same limits as the server (middleware/avatar_upload.middleware.js)
+export const AVATAR_MAX_MB = 2;
+export const AVATAR_TYPES = ['image/jpeg', 'image/png'];
