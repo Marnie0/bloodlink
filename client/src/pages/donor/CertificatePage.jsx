@@ -53,7 +53,7 @@ export default function CertificatePage() {
   async function handleRequestReview() {
     setReviewStatus('sending');
     try {
-      await requestManualReview();
+      await requestManualReview(result.paperId); // رقم الشهادة اللي الـ backend رجّعه وقت الرفع
       setReviewStatus('sent');
     } catch {
       setReviewStatus('idle');
