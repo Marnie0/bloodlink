@@ -11,7 +11,7 @@ import TableSkeleton from '@/components/ui/TableSkeleton';
 import { buttonClass } from '@/pages/donor/donorStyles';
 import { formatNumber } from '@/pages/donor/donorFormat';
 import MyRequestsTable from './components/MyRequestsTable';
-import { getMyRequests } from './requesterData';
+import { getMyRequests } from '@/lib/requestsApi';
 import { requestState } from './requestState';
 
 const FILTERS = [
@@ -58,7 +58,7 @@ export default function MyRequestsPage() {
   if (error) {
     content = (
       <ErrorState title="تعذّر تحميل طلباتك" onRetry={retry}>
-        حدثت مشكلة في الاتصال. طلباتك لم تتأثر، حاول مرة أخرى.
+        {error.message} طلباتك لم تتأثر.
       </ErrorState>
     );
   } else if (!requests) {
@@ -113,7 +113,7 @@ export default function MyRequestsPage() {
                 : `${formatNumber(awaitingCount)} طلبات تنتظر تأكيدك`
             }
           >
-            متبرع أكّد أنه تبرّع. أكّد أنت أيضاً من زر «تأكيد التبرع» لإغلاق الطلب.
+            متبرع أكّد أنه تبرّع. أكّد أنت أيضاً من زر «تأكيد التبرع» ليُسجَّل التبرع.
           </Notice>
         )}
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { BLOOD_TYPES, UNITS_MAX, URGENCY } from '../requesterConstants';
+import { BLOOD_TYPES, PATIENT_NAME_MAX, UNITS_MAX, URGENCY } from '../requesterConstants';
 import { detailsErrors } from '../requesterRules';
 import { buttonClass } from '../requesterStyles';
 import Field from './Field';
@@ -23,6 +23,19 @@ export default function DetailsStep({ draft, onChange, onNext }) {
   return (
     <StepCard title="الخطوة 1 من 4: بيانات المريض">
       <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <Field
+            id="patientName"
+            label="اسم المريض"
+            required
+            autoComplete="off"
+            maxLength={PATIENT_NAME_MAX}
+            value={draft.patientName}
+            onChange={(event) => onChange({ patientName: event.target.value })}
+            hint="كما هو مكتوب في ورقة المستشفى. يراه فريق المراجعة والمستشفى فقط، ولا يظهر للمتبرعين."
+            error={errors.patientName}
+          />
+        </div>
         <Field
           id="bloodType"
           label="فصيلة الدم"
