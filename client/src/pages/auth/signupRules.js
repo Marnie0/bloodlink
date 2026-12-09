@@ -1,4 +1,4 @@
-import { PASSWORD_MIN } from './signupOptions';
+import { AVATAR_MAX_MB, AVATAR_TYPES, PASSWORD_MIN } from './signupOptions';
 
 const EGYPT_MOBILE = /^01[0125]\d{8}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,6 +16,11 @@ export function signupErrors(values) {
   if (!EMAIL.test(values.email.trim())) errors.email = 'الرجاء إدخال بريد إلكتروني صحيح.';
   if (values.password.length < PASSWORD_MIN) {
     errors.password = `كلمة المرور يجب أن تكون ${PASSWORD_MIN} أحرف على الأقل.`;
+  }
+  if (values.avatar && !AVATAR_TYPES.includes(values.avatar.type)) {
+    errors.avatar = 'الصورة يجب أن تكون JPG أو PNG.';
+  } else if (values.avatar && values.avatar.size > AVATAR_MAX_MB * 1024 * 1024) {
+    errors.avatar = `حجم الصورة أكبر من ${AVATAR_MAX_MB} ميجابايت. اختر صورة أصغر.`;
   }
   if (values.roles.includes('donor') && !values.bloodType) errors.bloodType = 'اختر فصيلة دمك.';
   if (!values.governorate) errors.governorate = 'اختر المحافظة.';

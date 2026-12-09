@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { useDismiss } from '@/lib/useDismiss';
 import { usePartnerHospitals } from '@/lib/partnerHospitals';
+import { useAuth } from '@/context/AuthContext';
 import { searchItems } from './searchItems';
 
 // Search box in the header. Results show under it while typing;
@@ -16,8 +17,9 @@ export default function HeaderSearch() {
   const wrapperRef = useRef(null);
   const inputRef = useRef(null);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  const results = searchItems(query, hospitals);
+  const results = searchItems(query, hospitals, user);
   const showResults = open && query.trim() !== '';
 
   const close = useCallback(() => setOpen(false), []);

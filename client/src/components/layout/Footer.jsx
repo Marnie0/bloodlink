@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { HeartPulse, ShieldCheck } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 
 // Only link to existing routes. Replace unavailable items as their pages are built.
 const sections = [
@@ -15,9 +16,9 @@ const sections = [
   {
     title: 'المستشفيات',
     links: [
-      { label: 'دليل المستشفيات' },
+      { label: 'دليل المستشفيات', to: '/#partners' },
       { label: 'طلب الشراكة', to: '/hospital/join' },
-      { label: 'بوابة الموظفين', to: '/hospital' },
+      { label: 'بوابة الموظفين', to: '/hospital', role: 'hospital' },
     ],
   },
   {
@@ -41,6 +42,10 @@ const sections = [
 ];
 
 export default function Footer() {
+  const { user } = useAuth();
+  // Links with a role (the staff portal) only show for users who have that role
+  const canSee = (link) => !link.role || user?.roles.includes(link.role);
+
   return (
     <footer
       className="border-gold hc:bg-black hc:text-white mt-5 shrink-0 border-t-2 bg-[#0a1f35] text-[.82rem] leading-[1.8] text-[#c9d3dd] [&_a:focus-visible]:shadow-none [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-[#e6c46e]"
@@ -82,7 +87,7 @@ export default function Footer() {
               {section.title}
             </h2>
             <ul className="m-0 list-none space-y-[.3rem] p-0 max-sm:space-y-0">
-              {section.links.map((link) => (
+              {section.links.filter(canSee).map((link) => (
                 <li key={link.label}>
                   {link.to ? (
                     <Link
