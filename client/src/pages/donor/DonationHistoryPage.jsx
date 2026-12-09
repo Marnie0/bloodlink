@@ -38,7 +38,7 @@ export default function DonationHistoryPage() {
   const isResting = donor !== null && new Date(donor.eligibleFrom) > new Date();
 
   const hospitalConfirmedCount = donations.filter(
-    (donation) => donation.confirmedBy === 'hospital_qr',
+    (donation) => donation.confirmedBy === 'hospital', // القيمة زي ما هي في الداتابيز
   ).length;
 
   const selfConfirmedCount = donations.filter((donation) => donation.confirmedBy === 'self_confirmed').length;

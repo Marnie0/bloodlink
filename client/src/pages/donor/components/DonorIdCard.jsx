@@ -4,11 +4,12 @@ import Ltr from '@/components/ui/Ltr';
 import TrustBadge from '@/components/ui/TrustBadge';
 
 export default function DonorIdCard({ donor }) {
+  // متبرع جديد ممكن ميكونش عنده شهادة أو تبرع لسه (null)، فبنعرض "—" بدل تاريخ غلط زي 01/01/1970
   const facts = [
-    { label: 'الشهادة', value: donor.certificateHospital },
+    { label: 'الشهادة', value: donor.certificateHospital ?? '—' },
     { label: 'التبرعات', value: <Ltr>{donor.donations}</Ltr> },
-    { label: 'آخر تبرع', value: <Ltr>{formatDate(donor.lastDonation)}</Ltr> },
-    { label: 'مؤهل من', value: <Ltr>{formatDate(donor.eligibleFrom)}</Ltr> }, // فترة الراحة (إرشاد بس، المستشفى هي اللي تقرر)
+    { label: 'آخر تبرع', value: donor.lastDonation ? <Ltr>{formatDate(donor.lastDonation)}</Ltr> : '—' },
+    { label: 'مؤهل من', value: donor.eligibleFrom ? <Ltr>{formatDate(donor.eligibleFrom)}</Ltr> : '—' }, // فترة الراحة (إرشاد بس، المستشفى هي اللي تقرر)
   ];
 
   return (
@@ -31,8 +32,13 @@ export default function DonorIdCard({ donor }) {
               <span className="text-ok inline-flex items-center gap-[5px] rounded-full bg-white px-2.5 py-0.5 text-[0.74rem] font-semibold whitespace-nowrap">
                 ✓ متبرع موثّق
               </span>
-            ) : (
+            ) : donor.trust ? (
               <TrustBadge level={donor.trust} />
+            ) : (
+              // trust = null: مفيش شهادة اتقبلت أو مستنية مراجعة
+              <span className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[0.74rem] font-semibold whitespace-nowrap">
+                لم تُعتمد شهادة بعد
+              </span>
             )}
           </div>
         </div>
