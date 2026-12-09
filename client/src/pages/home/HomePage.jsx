@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Droplet, Hospital, Search, UserPlus } from 'lucide-react';
 import { arNum } from './homeFormat';
-import { urgentRequests } from './homeData';
 import { usePublicStats } from './usePublicStats';
+import { useUrgentRequests } from './useUrgentRequests';
 import HomeHero from './components/HomeHero';
 import HowItWorks from './components/HowItWorks';
 import PageFeedback from './components/PageFeedback';
@@ -24,6 +24,7 @@ function focusLookup(event) {
 export default function HomePage() {
   const { hash } = useLocation();
   const stats = usePublicStats();
+  const urgent = useUrgentRequests();
 
   // Links like "/#partners" or "/#ref" (from the header search): scroll to that part,
   // and put the cursor in it if it's a field
@@ -40,7 +41,7 @@ export default function HomePage() {
 
       <div className="mx-auto max-w-7xl px-4 pb-10">
         <div className="relative z-2 -mt-[72px] grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <UrgentCard requests={urgentRequests} />
+          <UrgentCard phase={urgent.phase} requests={urgent.requests} />
 
           <ServiceTile
             primary
