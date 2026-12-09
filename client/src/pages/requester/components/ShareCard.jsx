@@ -8,7 +8,7 @@ import TrustBadge from '@/components/ui/TrustBadge';
 // never put a phone number in the share text (FR-17)
 export default function ShareCard({ request, disabled = false }) {
   const [copy, setCopy] = useState('idle'); // 'idle' | 'copied' | 'failed'
-  const fullUrl = `https://${request.shareUrl}`;
+  const fullUrl = `${window.location.protocol}//${request.shareUrl}`;
   const text = `مطلوب متبرعون بفصيلة ${request.bloodType} في ${request.hospital}. ${fullUrl}`;
 
   const shareWhatsApp = async () => {
