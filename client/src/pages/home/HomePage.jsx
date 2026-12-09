@@ -72,11 +72,11 @@ export default function HomePage() {
             cta="استعلم"
           />
           <ServiceTile
-            to="/hospital"
+            to="/#partners"
             code="SRV-04"
             icon={Hospital}
             title="المستشفيات الشريكة"
-            text="الدليل، وبوابة الموظفين لمسح رموز الحضور."
+            text="المستشفيات التي تؤكد التبرعات على المنصة."
             meta={`${arNum(stats?.partnerHospitals)} مستشفى`}
             cta="تصفّح"
           />
