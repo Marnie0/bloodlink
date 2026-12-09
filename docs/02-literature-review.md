@@ -6,6 +6,8 @@
 **Team:** Ibrahim Hassan Anwar, Khaled Atef Salah, Mohammed Eslam Mohammed, Hager Waleed Shaker, Zeyad Mohammed Mohammed, Marawan Hesham Tolba\
 **Deadline:** 16 Oct 2026
 
+> **Note (December 2026):** this phase was written in October, before the code. What was built, changed or moved to future features is listed in [Phase 4 §3](04-system-analysis-design.md#3-functional--non-functional-requirements-as-built).
+
 ## Contents
 
 1. [Background](#1-background)
@@ -13,7 +15,9 @@
 3. [The gap BloodLink fills](#3-the-gap-bloodlink-fills)
 4. [What we learned from them](#4-what-we-learned-from-them)
 5. [Suggested Improvements](#5-suggested-improvements)
-6. [References](#6-references)
+6. [Feedback & Evaluation](#6-feedback--evaluation)
+7. [Final Grading Criteria](#7-final-grading-criteria)
+8. [References](#8-references)
 
 ---
 
@@ -65,14 +69,33 @@ Improvements we have already planned, and ideas for after the course.
 |---|---|---|---|
 | 1 | English version of the interface | Reach foreigners living in Egypt and the evaluators | Sprint 5 (planned extra) |
 | 2 | Map view of nearby requests | Easier to judge distance than a list | Sprint 5 (planned extra) |
-| 3 | WhatsApp share card for a request | People already use WhatsApp; the card links back to the checked request | Sprint 5 (planned extra) |
-| 4 | Donation history and simple charts | Motivates donors, shows impact | Sprint 5 (planned extra) |
+| 3 | WhatsApp share card for a request | People already use WhatsApp; the card links back to the checked request | ✅ Built (December) |
+| 4 | Donation history and simple charts | Motivates donors, shows impact | History built (December); charts after the course |
 | 5 | Signing real partner hospitals | More requests and donors get the stronger "Verified" badge | After the course |
 | 6 | SMS alerts for donors without smartphones | Reach more donors | After the course (paid service) |
 | 7 | Blood stock levels at partner hospitals | Donors can help before an emergency | After the course |
 | 8 | Mobile app (Android and iPhone), built on the same backend | More reliable notifications, especially on iPhone | Future, not part of this project |
 
-## 6. References
+## 6. Feedback & Evaluation
+
+The lecturer's assessment of the project, recorded after each review.
+
+| Date | Reviewer | Feedback | What we changed |
+|---|---|---|---|
+| _to be filled by the team_ | | | |
+
+## 7. Final Grading Criteria
+
+Breakdown of marks announced by DEPI for the capstone.
+
+| Part | Weight |
+|---|---|
+| Documentation | _to be filled by the team_ |
+| Implementation | |
+| Testing | |
+| Presentation | |
+
+## 8. References
 
 1. AABB, "Voluntary Donations Now Account for More Than 85% of Global Blood Collections, WHO Reports," June 2026. https://www.aabb.org/news-resources/news/article/2026/06/17/voluntary-donations-now-account-for-more-than-85--of-global-blood-collections--who-reports
 2. Darbandi A. et al., "Status of blood transfusion in World Health Organization-Eastern Mediterranean Region (WHO-EMR): Successes and challenges," *Transfusion and Apheresis Science*, 56(3):448-453, 2017. https://pubmed.ncbi.nlm.nih.gov/28550979/
